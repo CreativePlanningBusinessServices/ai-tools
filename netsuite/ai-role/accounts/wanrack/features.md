@@ -47,14 +47,15 @@ and NetSuite 360.
 
 - `totp-cli` account `netsuite-ai-wanrack` and vault login `netsuite-ai-wanrack` are saved. Opening any app page
   without a session redirects to the client's Microsoft login (`login.microsoftonline.com/…/saml2`). Neither
-  Administrator nor role 1704 is single-sign-on only, so NetSuite still takes a password.
-- The vault login is saved with NetSuite's generic login page as its URL
-  (`https://system.netsuite.com/pages/customerlogin.jsp?country=US`). With the home page as its URL, `auth login`
-  opened it first and was bounced to Microsoft before filling anything.
-- After the password, NetSuite shows its account chooser (the login reaches the sandbox and production), sometimes
-  by way of `transport.nl`. case-triage-agent #20 handles both: it starts from the generic page, waits past
-  `transport.nl` and opens `?account_switch=8018999`.
-- With #20: "logged in from vault with 2FA, switched to role 1704"; the employee list was refused.
+  Administrator nor role 1704 is single-sign-on only, so the account's own login page still takes a password.
+- `agent-browser auth login` opens the vault login's saved URL before filling unless given `--url`, and the saved
+  home page bounced to Microsoft. case-triage-agent #21 passes the open login page as `--url`. (The vault login's
+  saved URL is `system.netsuite.com/pages/customerlogin.jsp`, from an approach #21 replaced; it no longer matters.)
+- After a trusted-device login as Administrator, switching to role 1704 lands on the login page; #21 signs in again
+  there, which lands in role 1704.
+- Live with #21, from a brand-new browser profile: Microsoft redirect, account login page, two-factor (the code field
+  took about 6 seconds to render), then "logged in from vault with 2FA, switched to role 1704". The employee list
+  was refused.
 
 ## Logins on Jon's Mac
 
