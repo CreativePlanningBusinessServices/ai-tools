@@ -80,7 +80,10 @@ and `<ID>_AI`.
    cd <ai-tools>/netsuite/ai-role
    suitecloud account:setup:ci --account <ID> --authid <ID>_M2M --certificateid <certificate id> --privatekeypath ~/.suitecloud-sdk/keys/<ID>/suitecloud-key.pem
    ```
-   Certificate ids can start with `-`, so pass them as `--cert-id=<id>`. The `setup:ci` line must name
+   Certificate ids can start with `-`, so pass them as `--cert-id=<id>`. `suitecloud account:setup:ci` refuses
+   such an id even with `=` ("Value is expected here instead of …"): revoke that certificate
+   (`netsuite-cli account cert revoke --account <alias> --client-id <SuiteCloud's client id> -- <id>`) and upload
+   a new one until the id starts with a letter or digit. The `setup:ci` line must name
    the account and `[Administrator]`.
 4. **Survey the account** with the admin alias, and write what you find at the top of
    `accounts/<alias>/features.md`:
@@ -269,6 +272,12 @@ and `<ID>_AI`.
        agent-browser --session netsuite-ai-<alias> --session-name netsuite-ai-<alias> auth save netsuite-ai-<alias> \
          --url https://<account host>/app/center/card.nl --username <login email> --password-stdin
        ```
+    If the account sends sign-ins to its own single sign-on (opening an app page lands on
+    `login.microsoftonline.com` or another identity provider), save the vault login with NetSuite's generic login
+    page as its URL, `--url 'https://system.netsuite.com/pages/customerlogin.jsp?country=US'`: `auth login` opens
+    that URL before filling, and the account's own pages would bounce it to the identity provider. The runner starts
+    from that page when the home page lands off NetSuite, and picks the account on NetSuite's account chooser
+    (case-triage-agent #20). It works only if the role isn't single-sign-on only (`SELECT issinglesignononly FROM role`).
     5. In case-triage-agent `config/pilot.json`, give the customer `"browserHost": "<account host>"` and
        `"browserLogin": { "vaultProfile": "netsuite-ai-<alias>", "totpAccount": "netsuite-ai-<alias>", "role": <role id> }`,
        then run `node scripts/setup-agent.ts` (it adds the deny rules for the session). No code change. `role`
