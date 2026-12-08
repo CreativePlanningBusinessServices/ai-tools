@@ -43,15 +43,18 @@ and NetSuite 360.
 - RESTlets: saved search 131 ran (43 rows), the CP RESTlet folder listed, an `isOnline` rewrite was refused.
 - SDF as `8018999_AI`: 60 workflows listed, `customscript_cp_saved_search_rl` exported.
 
-## Browser (step 13): blocked by single sign-on
+## Browser (step 13, 2026-12-09): past single sign-on
 
-`totp-cli` account `netsuite-ai-wanrack` and vault login `netsuite-ai-wanrack` are saved. But opening any app page
-without a session redirects to the client's Microsoft login (`login.microsoftonline.com/…/saml2`), and
-`ensureBrowserSession` stops there ("not a NetSuite app or login page"), as it should. NetSuite's own login page
-(`/app/login/secure/enterpriselogin.nl`, `/pages/customerlogin.jsp`) still shows the email and password form, and
-neither Administrator nor role 1704 is single-sign-on only, so password login is allowed. The agent needs to open
-NetSuite's login page directly when the home page lands off NetSuite (case-triage-agent `src/browser.ts`). Until
-then the pilot entry has no `browserLogin`.
+- `totp-cli` account `netsuite-ai-wanrack` and vault login `netsuite-ai-wanrack` are saved. Opening any app page
+  without a session redirects to the client's Microsoft login (`login.microsoftonline.com/…/saml2`). Neither
+  Administrator nor role 1704 is single-sign-on only, so NetSuite still takes a password.
+- The vault login is saved with NetSuite's generic login page as its URL
+  (`https://system.netsuite.com/pages/customerlogin.jsp?country=US`). With the home page as its URL, `auth login`
+  opened it first and was bounced to Microsoft before filling anything.
+- After the password, NetSuite shows its account chooser (the login reaches the sandbox and production), sometimes
+  by way of `transport.nl`. case-triage-agent #20 handles both: it starts from the generic page, waits past
+  `transport.nl` and opens `?account_switch=8018999`.
+- With #20: "logged in from vault with 2FA, switched to role 1704"; the employee list was refused.
 
 ## Logins on Jon's Mac
 
