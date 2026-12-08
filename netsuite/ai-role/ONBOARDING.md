@@ -80,7 +80,10 @@ and `<ID>_AI`.
    cd <ai-tools>/netsuite/ai-role
    suitecloud account:setup:ci --account <ID> --authid <ID>_M2M --certificateid <certificate id> --privatekeypath ~/.suitecloud-sdk/keys/<ID>/suitecloud-key.pem
    ```
-   Certificate ids can start with `-`, so pass them as `--cert-id=<id>`. The `setup:ci` line must name
+   Certificate ids can start with `-`, so pass them as `--cert-id=<id>`. `suitecloud account:setup:ci` refuses
+   such an id even with `=` ("Value is expected here instead of …"): revoke that certificate
+   (`netsuite-cli account cert revoke --account <alias> --client-id <SuiteCloud's client id> -- <id>`) and upload
+   a new one until the id starts with a letter or digit. The `setup:ci` line must name
    the account and `[Administrator]`.
 4. **Survey the account** with the admin alias, and write what you find at the top of
    `accounts/<alias>/features.md`:
@@ -269,6 +272,11 @@ and `<ID>_AI`.
        agent-browser --session netsuite-ai-<alias> --session-name netsuite-ai-<alias> auth save netsuite-ai-<alias> \
          --url https://<account host>/app/center/card.nl --username <login email> --password-stdin
        ```
+    If the account sends sign-ins to its own single sign-on (opening an app page lands on
+    `login.microsoftonline.com` or another identity provider), the agent stops there by design. Check that NetSuite's
+    own login page (`/app/login/secure/enterpriselogin.nl`) still shows the password form and that the role isn't
+    single-sign-on only (`SELECT issinglesignononly FROM role`), and leave `browserLogin` out until the agent can
+    start from that page (WANRack, 2026-12-09).
     5. In case-triage-agent `config/pilot.json`, give the customer `"browserHost": "<account host>"` and
        `"browserLogin": { "vaultProfile": "netsuite-ai-<alias>", "totpAccount": "netsuite-ai-<alias>", "role": <role id> }`,
        then run `node scripts/setup-agent.ts` (it adds the deny rules for the session). No code change. `role`

@@ -1,0 +1,228 @@
+# Custom record types with "Use Permission List", and custom transaction types, that the role lists at View (see features.md).
+customrecord_10782_cntryfmts_by_edition	# Allowed Country Formats By Edition
+customrecord_11724_bank_fee_sched	# Zengin Bank Fee Schedule
+customrecord_12194_file_template_request	# Payment File Template Request
+customrecord_15906_ep_logs	# Electronic Payments Logs
+customrecord_2663_approval_routing	# Approval Routing
+customrecord_2663_batch	# Payment Batch
+customrecord_2663_batch_details	# Batch Details
+customrecord_2663_batch_transaction_info	# Batch Transaction Information
+customrecord_2663_dummy_list	# EP Dummy List
+customrecord_2663_file_admin	# Payment File Administration
+customrecord_2663_format_details	# Format Details
+customrecord_2663_payment_aggregation	# Payment Aggregation
+customrecord_2663_payment_file_format	# Payment File Format
+customrecord_2663_payment_schedule	# Payment Schedule
+customrecord_2663_queue_settings	# EP Queue Settings
+customrecord_8299_client_audit_trail	# Client Audit Trail
+customrecord_8299_license_cache	# License Cache
+customrecord_8299_license_server	# License Server Details
+customrecord_8391_dd_format_spcfc_types	# Direct Debit File Format Specific Types
+customrecord_alf_method_of_payment	# Method of Payment
+customrecord_alf_pdf_watermark	# ALF Printing Configuration
+customrecord_alf_tax_compliance_text	# Tax Compliance Text
+customrecord_assetlifetimes	# FAM Lifetimes
+customrecord_bg_procinstance	# BG Process Instance
+customrecord_bg_proclog	# BG Process Log
+customrecord_bg_queueinstance	# BG Queue Instance
+customrecord_bg_summaryrecord	# BG Summary Records
+customrecord_bsp_config_csv	# BSP CSV Parser Configuration
+customrecord_bsp_configuration_value	# BSP Configuration Value
+customrecord_cseg2	# Product Segment
+customrecord_cseg3	# Project Segment
+customrecord_dad_enabled_record_type	# File Drag and Drop Record Type
+customrecord_dad_file	# DnD File
+customrecord_dad_file_html	# DnD File Html
+customrecord_dt_tile	# Dashboard Tile
+customrecord_dt_translations	# Dashboard Tile Translations
+customrecord_ed_preference	# ED Preferences
+customrecord_ep_preference	# Electronic Payments Preference
+customrecord_ep_proc_results	# EP Thread Processing Results
+customrecord_fa_alternate_subtab	# NetAsset Alternate Schedule
+customrecord_fa_asset	# NetAsset Asset
+customrecord_fa_asset_dep_method	# NetAsset Depreciation Method
+customrecord_fa_asset_disposal_reason	# NetAsset Disposal Reason
+customrecord_fa_asset_global_settings	# NetAsset Global Settings
+customrecord_fa_asset_processing	# NetAsset Transaction Processing
+customrecord_fa_asset_revaluation	# NetAsset Revaluation Proposal
+customrecord_fa_asset_revaluation_reason	# NetAsset Revaluation Reason
+customrecord_fa_asset_schedule_line	# NetAsset Schedule Line
+customrecord_fa_asset_type	# NetAsset Type
+customrecord_fa_automation_rule	# NetAsset Automation Rule
+customrecord_fa_capitalization_threshold	# NetAsset Capitalization Threshold
+customrecord_fa_custom_calendar	# NetAsset Custom Calendar
+customrecord_fa_custom_calendar_period	# NetAsset Custom Calendar Period
+customrecord_fa_custom_filter	# NetAsset Custom Filter
+customrecord_fa_custom_sourcing	# NetAsset Custom Sourcing
+customrecord_fa_disposal	# NetAsset Disposal Proposal
+customrecord_fa_product_message	# NetAsset Product Message
+customrecord_fa_report	# NetAsset Report
+customrecord_fa_report_column	# NetAsset Report Column
+customrecord_fa_report_task	# NetAsset Report Task
+customrecord_fa_subasset	# NetAsset Subasset
+customrecord_fa_subasset_status	# NetAsset Subasset Status
+customrecord_fa_system_job	# NetAsset System Job
+customrecord_fa_system_job_batch	# NetAsset System Job Batch
+customrecord_fa_table_line	# NetAsset Depreciation Table Line
+customrecord_fa_tax_payer	# NetAsset Taxpayer 
+customrecord_fa_tax_report	# NetAsset Tax Report
+customrecord_fa_tax_rule	# NetAsset Tax Rule
+customrecord_fa_tax_year	# NetAsset Tax Year
+customrecord_fa_transfer	# NetAsset Transfer Proposal
+customrecord_fam_assetresetdata	# FAM Asset Reset Data
+customrecord_fam_assetvalues	# FAM Asset Values
+customrecord_fam_leasecontract	# Lease Contract
+customrecord_fam_leasepayments	# Lease Payments
+customrecord_fam_oldforecastdata	# FAM Old Forecast Data
+customrecord_fam_process	# FAM Process
+customrecord_fam_recent_diagnosis	# FAM Recent Diagnosis
+customrecord_fam_specialdepreciation	# FAM Special Depreciation
+customrecord_fam_tpaf_mapping	# FAM Transaction Field Map
+customrecord_laa_account_history	# NetLease Lease Type Account History
+customrecord_laa_accounting_standard	# NetLease Lease Accounting Standard
+customrecord_laa_automation_rule	# NetLease Automation Rule
+customrecord_laa_automation_trigger_type	# NetLease Automation Trigger
+customrecord_laa_contract_provision	# NetLease Contract Provision
+customrecord_laa_custom_calendar	# NetLease Custom Calendar
+customrecord_laa_custom_calendar_period	# NetLease Custom Calendar Period
+customrecord_laa_custom_filter	# NetLease Custom Filter
+customrecord_laa_custom_sourcing	# NetLease Custom Sourcing
+customrecord_laa_fee_type	# NetLease Fee Type
+customrecord_laa_global_settings	# NetLease Global Settings
+customrecord_laa_lease	# NetLease Lease
+customrecord_laa_lease_classification	# NetLease Lease Classification
+customrecord_laa_lease_fee	# NetLease Fee
+customrecord_laa_lease_modification	# NetLease Modification
+customrecord_laa_lease_payment	# NetLease Lease Payment
+customrecord_laa_lease_proposal	# NetLease Lease Proposal
+customrecord_laa_lease_type	# NetLease Lease Type
+customrecord_laa_lse_schedule_line	# NetLease Schedule Line
+customrecord_laa_product_message	# NetLease Product Message
+customrecord_laa_provision_type	# NetLease Provision Type
+customrecord_laa_reclass_je_type	# NetLease Reclass Journal Type
+customrecord_laa_renewal_type	# NetLease Renewal Type
+customrecord_laa_report	# NetLease Report
+customrecord_laa_report_package	# NetLease Report Package
+customrecord_laa_system_job	# NetLease System Job
+customrecord_laa_system_job_batch	# NetLease System Job Batch
+customrecord_laa_termination	# NetLease Termination
+customrecord_laa_transaction_processing	# NetLease Transaction Processing
+customrecord_laa_transfer	# NetLease Transfer Proposal
+customrecord_nav_category	# Navigation Category
+customrecord_nav_shortcut	# Navigation Shortcut
+customrecord_nav_shortcut_tooltip	# Navigation Shortcut Tooltip
+customrecord_nav_shortcutgroup	# Navigation Shortcut Group
+customrecord_ncfar_altdepr_proposal	# FAM Proposal Alt Depreciation
+customrecord_ncfar_altdeprdef	# FAM Default Alt Depreciation
+customrecord_ncfar_altdepreciation	# FAM Alternate Depreciation
+customrecord_ncfar_altmethods	# FAM Alternate Methods
+customrecord_ncfar_asset	# FAM Asset
+customrecord_ncfar_assetproposal	# FAM Asset Proposal
+customrecord_ncfar_assettype	# FAM Asset Type
+customrecord_ncfar_assetusage	# FAM Asset Usage
+customrecord_ncfar_deprhistory	# FAM Depreciation History
+customrecord_ncfar_deprmethod	# FAM Depreciation Method
+customrecord_ncfar_expenseincome	# FAM Expense/Income
+customrecord_ncfar_systemsetup	# FAM System Setup
+customrecord_ncfar_transferaccounts	# FAM Asset Transfer Accounts
+customrecord_ngus_usage	# NetAsset Usage
+customrecord_nrt_ast	# NetRental Rental Asset
+customrecord_nrt_automation_rule	# NetRental Automation Rule
+customrecord_nrt_ce_event	# NetAsset Case Event
+customrecord_nrt_contract	# NetRental Rental Contract
+customrecord_nrt_custom_filter	# NetRental Custom Filter
+customrecord_nrt_custom_sourcing	# NetRental Custom Sourcing
+customrecord_nrt_event_based_charge_pric	# NetRental Event Based Charge
+customrecord_nrt_fee_types	# NetRental Fee Types
+customrecord_nrt_global_settings	# NetRental Global Settings
+customrecord_nrt_holiday	# NetRental Holidays
+customrecord_nrt_item_group	# NetRental Item Group
+customrecord_nrt_item_group_line	# NetRental Item Group Line
+customrecord_nrt_payment_schedule	# NetRental Purchase Payment Schedule
+customrecord_nrt_pmnt_rule	# NetRental Payment Rule
+customrecord_nrt_pmnt_schd_tmplt	# NetRental Payment Schedule Template
+customrecord_nrt_product_message	# NetRental Product Message
+customrecord_nrt_purch	# NetRental Purchase Item
+customrecord_nrt_rental	# NetRental Rental
+customrecord_nrt_rental_price_override	# NetRental Rental Price Override
+customrecord_nrt_rental_schedule_line	# NetRental Schedule Line
+customrecord_nrt_rental_status	# NetRental Rental Status
+customrecord_nrt_revenue_rule	# NetRental Revenue Rule
+customrecord_nrt_transaction_processing	# NetRental Transaction Processing
+customrecord_ob_org_tree	# Org Browser Tree
+customrecord_repairmaintcategory	# FAM Repair & Maint Category
+customrecord_repairmaintsubcategory	# FAM Repair & Maint Sub A
+customrecord_repairmaintsubcategoryb	# FAM Repair & Maint Sub B
+customrecord_sas_approval_logs	# Email Approval Log
+customrecord_sas_approval_preferences	# Approval Preference
+customrecord_sas_mapping_setup	# Mapping Setup
+customrecord_sw_3wm_settings	# 3WM Settings
+customtransaction_fam_specialdepr_jrn	# FAM Special Depreciation Entry (custom transaction type)
+customtransaction_fam_depr_jrn	# Fixed Asset Depreciation Entry (custom transaction type)
+customtransaction_fam_disp_jrn	# Fixed Asset Disposal Entry (custom transaction type)
+customtransaction_fam_revaluation_jrn	# Fixed Asset Revaluation Entry (custom transaction type)
+customtransaction_fam_transfer_jrn	# Fixed Asset Transfer Entry (custom transaction type)
+customtransaction_fam_leaseproposal	# Lease (custom transaction type)
+customtransaction_fa_asset_buildup	# NetAsset Build Up Entry (custom transaction type)
+customtransaction_fa_asset_addition	# NetAsset Capitalization Entry (custom transaction type)
+customtransaction_fa_asset_depreciation	# NetAsset Depreciation Entry (custom transaction type)
+customtransaction_fa_asset_directexpense	# NetAsset Direct Expense Entry (custom transaction type)
+customtransaction_fa_asset_disposal	# NetAsset Disposal Entry (custom transaction type)
+customtransaction_fa_asset_golive	# NetAsset Go-Live Entry (custom transaction type)
+customtransaction_fa_asset_reclass	# NetAsset Inventory Reclass (custom transaction type)
+customtransaction_fa_asset_revaluation	# NetAsset Revaluation Entry (custom transaction type)
+customtransaction_fa_asset_split	# NetAsset Split Entry (custom transaction type)
+customtransaction_fa_asset_transfer	# NetAsset Transfer Entry (custom transaction type)
+customtransaction_laa_amortization	# NetLease Amortization (custom transaction type)
+customtransaction_laa_close_out	# NetLease Close Out (custom transaction type)
+customtransaction_laa_go_live	# NetLease Go-Live (custom transaction type)
+customtransaction_laa_initial_balance	# NetLease Initial Balance (custom transaction type)
+customtransaction_laa_modification	# NetLease Modification (custom transaction type)
+customtransaction_laa_termination	# NetLease Termination (custom transaction type)
+customtransaction_laa_transfer	# NetLease Transfer (custom transaction type)
+
+# left out (bank account details, an API token, a license key):
+# customrecord_2663_bank_details	# Company Bank Details
+# customrecord_2663_bill_eft_payment	# Bill EFT Payment Information
+# customrecord_2663_entity_bank_details	# Bank Details
+# customrecord_alf_bank_details	# Transaction Bank Details
+# customrecord_fispan_vendor_bank_details	# Entity Bank Details (FI) 
+# customrecord_sw_automate_license_key	# Automate License Key
+# customrecord_sw_settings	# Charted OCR Settings
+
+# not reachable through SDF ("not in the account"):
+# customrecord_atlas_finworkbook_strings	# SuiteSuccess FinWB Strings
+# customrecord_atlas_proworkbook_strings	# SuiteSuccess Proc WB Strings
+# customrecord_automate_event	# Automate Event
+# customrecord_automate_event_sync	# Automate Event Sync
+# customrecord_automate_inv_ai_lookup	# Automate Invoice AI Lookup
+# customrecord_automate_migrate_record	# Automate Upgrade Migrate Record
+# customrecord_automate_migration_status	# Automate Upgrade Migration Status
+# customrecord_automate_submit_fields	# Automate Submit Fields Handler
+# customrecord_ch_ns_data_sync_status	# Charted NS Data Sync Status
+# customrecord_charted_accounting_period	# Charted Accounting Period
+# customrecord_cseg1	# States
+# customrecord_cseg_paactivitycode	# Activity Code
+# customrecord_item360_criteria_config	# Item 360 Criteria Configuration
+# customrecord_item360_criteria_grid	# Item 360 Criteria Grid
+# customrecord_item360_user_access	# Item 360 Access
+# customrecord_nsapm_pts_setupsummary	# NSAPM PTS Set Up Summary
+# customrecord_nsapm_rpm_setup_date_range	# NSAPM RPM SetUp Date Range
+# customrecord_nsapm_rpm_setup_general	# NSAPM RPM Setup General
+# customrecord_nsapm_rpm_setup_recordpages	# NSAPM RPM SetUp Record Pages
+# customrecord_nsapm_setup_employee_access	# NSAPM Setup Employees Access
+# customrecord_nsapm_setup_parent	# NSAPM Setup Parent
+# customrecord_nsapm_setup_roles_access	# NSAPM Setup Roles Access
+# customrecord_sw_automate_settings	# Automate Settings
+# customrecord_sw_contract	# Charted Contract
+# customrecord_sw_idc_comment	# Charted OCR Invoice Document Comment
+# customrecord_sw_idc_mention	# Charted OCR Invoice Doc Comment Mention
+# customrecord_sw_mr_workspace	# Charted Match Review Workspace
+# customrecord_sw_pay_batch	# Charted Batch
+# customrecord_sw_pay_detail	# Charted Batch Detail
+# customrecord_sw_pay_payment	# Charted Batch Payment
+# customrecord_sw_pay_payment_detail	# Charted Batch Payment Detail
+# customrecord_sw_renewal	# Charted Renewal
+# customrecord_sw_rule	# Charted OCR Rule
+# customrecord_sw_subsidiary_settings	# Charted OCR Subsidiary Settings
+# customrecord_sw_vendor_settings	# Charted OCR Vendor Settings
