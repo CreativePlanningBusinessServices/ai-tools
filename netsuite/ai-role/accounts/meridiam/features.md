@@ -58,9 +58,9 @@ Administrator, two Meridiam roles and NetSuite 360. It is the same login Jon use
 - Live through case-triage-agent's `ensureBrowserSession`: "logged in from vault with 2FA, switched to role 1544"
   (LoginAudit: passed 2fa as Administrator, then as CP Support (Read Only)). Two-factor is `OFF` on the role, but the
   login starts in Administrator, which always asks for it.
-- The CPES Support login is shared: people sign in with it a few times a week, as Administrator. Administrator must
-  be its default role (My Roles, ⋮, Make Default), or the next person lands in role 1544 after a pass. Multiple
-  sessions per user: not yet checked (step 2); if off, each agent sign-in signs out whoever is using the login.
+- The CPES Support login is shared: people sign in with it a few times a week, as Administrator. Administrator is its
+  default role and multiple sessions per user are allowed (Jon, 2026-12-14), so a pass neither changes the next
+  person's role nor signs them out.
 - case-triage-agent `config/pilot.json`: browserHost `9247635.app.netsuite.com`, browserLogin role 1544; setup-agent
   rerun (deny rules for the session).
 
