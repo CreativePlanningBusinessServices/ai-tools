@@ -57,6 +57,9 @@ and NetSuite 360.
   took about 6 seconds to render), then "logged in from vault with 2FA, switched to role 1704". The employee list
   was refused.
 
+- Administrator is CPES Support-1's default role (My Roles), and the account allows multiple sessions per user, so
+  the agent's browser doesn't sign anyone out (Jon, 2026-12-09).
+
 ## Logins on Jon's Mac
 
 - Admin: `wanrack-login` (browser), `wanrack` (M2M) and SuiteCloud `8018999_M2M`, employee 2221 with Administrator.

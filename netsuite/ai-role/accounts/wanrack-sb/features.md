@@ -57,6 +57,9 @@ SuiteCloud rejects a certificate id that starts with `-` ("Value is expected her
   (`loginchallenge/entry.nl`) had not rendered its code field yet. The second run returned "logged in from vault
   with 2FA, switched to role 1710"; the employee list was refused.
 
+- Administrator is CPES Support-1's default role (My Roles), and the account allows multiple sessions per user, so
+  the agent's browser doesn't sign anyone out (Jon, 2026-12-09).
+
 ## Logins on Jon's Mac
 
 - Admin: `wanrack-sb-login` (browser), `wanrack-sb` (M2M) and SuiteCloud `8018999_SB1_M2M`, employee 2221 with
