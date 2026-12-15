@@ -21,11 +21,11 @@ define(["require", "exports"], function (require, exports) {
     exports.rewriteConstructCode = rewriteConstructCode;
     const codeSegments = (constructText) => constructText.split(STRING_LITERAL).filter((_part, index) => index % 2 === 0);
     exports.codeSegments = codeSegments;
-    /** The expressions of the `${…}` interpolations inside a construct's string literals, which FreeMarker evaluates too. */
+    /** The code of the `${…}` interpolations inside a construct's string literals, which FreeMarker evaluates too. */
     const interpolationsInStrings = (constructText) => constructText
         .split(STRING_LITERAL)
         .filter((_part, index) => index % 2 === 1)
-        .flatMap((literal) => [...literal.matchAll(/\$\{([^}]*)\}/g)].map((interpolation) => interpolation[1]));
+        .flatMap((literal) => [...literal.matchAll(/\$\{([^}]*)\}/g)].flatMap((interpolation) => (0, exports.codeSegments)(interpolation[1])));
     exports.interpolationsInStrings = interpolationsInStrings;
     /**
      * FreeMarker tags, macro calls, square-bracket tags, interpolations and comments, in order. A tag ends
