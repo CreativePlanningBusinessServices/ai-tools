@@ -111,20 +111,26 @@ define(["require", "exports", "N/query", "../file-cabinet/index.js", "./freemark
             throw new index_js_1.ValidationError(`no transaction with id ${transactionId}`);
         return rows[0];
     };
-    const loadLines = (transactionId) => query.runSuiteQL({
-        query: /* sql */ `
-    SELECT CASE WHEN account.acctnumber IS NULL THEN account.fullname ELSE account.acctnumber || ' ' || account.fullname END AS accountname,
-      BUILTIN.DF(accountingLine.accountingbook) AS accountingbook,
-      NVL(accountingLine.debit, 0) AS debit, NVL(accountingLine.credit, 0) AS credit,
-      line.memo, BUILTIN.DF(line.subsidiary) AS subsidiary
-    FROM transactionaccountingline accountingLine
-    JOIN transactionline line ON line.transaction = accountingLine.transaction AND line.id = accountingLine.transactionline
-    JOIN account ON account.id = accountingLine.account
-    WHERE accountingLine.transaction = ?
-      AND accountingLine.accountingbook = (SELECT id FROM accountingbook WHERE isprimary = 'T')
-    ORDER BY accountingLine.transactionline`,
-        params: [transactionId],
-    }).asMappedResults();
+    const LINE_PAGE_SIZE = 1000;
+    // query.runSuiteQL stops at 5,000 rows without saying so, and a journal can carry more, so the lines are paged.
+    const loadLines = (transactionId) => {
+        const pagedLines = query.runSuiteQLPaged({
+            query: /* sql */ `
+      SELECT CASE WHEN account.acctnumber IS NULL THEN account.fullname ELSE account.acctnumber || ' ' || account.fullname END AS accountname,
+        BUILTIN.DF(accountingLine.accountingbook) AS accountingbook,
+        NVL(accountingLine.debit, 0) AS debit, NVL(accountingLine.credit, 0) AS credit,
+        line.memo, BUILTIN.DF(line.subsidiary) AS subsidiary
+      FROM transactionaccountingline accountingLine
+      JOIN transactionline line ON line.transaction = accountingLine.transaction AND line.id = accountingLine.transactionline
+      JOIN account ON account.id = accountingLine.account
+      WHERE accountingLine.transaction = ?
+        AND accountingLine.accountingbook = (SELECT id FROM accountingbook WHERE isprimary = 'T')
+      ORDER BY accountingLine.transactionline`,
+            params: [transactionId],
+            pageSize: LINE_PAGE_SIZE,
+        });
+        return pagedLines.pageRanges.flatMap((pageRange) => pagedLines.fetch({ index: pageRange.index }).data.asMappedResults());
+    };
     const toTemplateLine = (line, currency) => {
         const debit = Number(line.debit);
         const credit = Number(line.credit);

@@ -32,6 +32,8 @@ echo 'define(["require", "exports", "N/format", "N/query", "../file-cabinet/inde
 echo 'define(["require", "exports", "N/query", "../file-cabinet/index.js"], function () {});' > "$out/netsuite_modules/pdf-template/label-data.js"
 echo 'define(["require", "exports", "../file-cabinet/index.js"], function () {});' > "$out/netsuite_modules/pdf-template/freemarker-literal.js"
 echo 'define(["require", "exports", "N/query", "../file-cabinet/index.js"], function () {});' > "$out/netsuite_modules/pdf-template/gl-data.js"
+echo 'define(["require", "exports", "N/query", "./freemarker-constructs.js", "./freemarker-literal.js"], function () {});' > "$out/netsuite_modules/pdf-template/billable-lines.js"
+echo 'define(["require", "exports"], function () {});' > "$out/netsuite_modules/pdf-template/freemarker-constructs.js"
 EOF
   printf 'FileCabinet/\nnode_modules/\n' > "$dir/.gitignore"
   fake_commit "$dir" base

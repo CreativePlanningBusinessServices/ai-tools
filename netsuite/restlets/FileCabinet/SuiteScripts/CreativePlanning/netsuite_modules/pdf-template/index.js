@@ -1,19 +1,20 @@
-define(["require", "exports", "N/log", "N/query", "N/record", "N/render", "N/search", "../file-cabinet/index.js", "./statement-data.js", "./label-data.js", "./gl-data.js", "./label-data.js"], function (require, exports, log, query, record, render, search, index_js_1, statement_data_js_1, label_data_js_1, gl_data_js_1, label_data_js_2) {
+define(["require", "exports", "N/log", "N/query", "N/record", "N/render", "N/search", "../file-cabinet/index.js", "./statement-data.js", "./label-data.js", "./gl-data.js", "./billable-lines.js", "./label-data.js", "./billable-lines.js"], function (require, exports, log, query, record, render, search, index_js_1, statement_data_js_1, label_data_js_1, gl_data_js_1, billable_lines_js_1, label_data_js_2, billable_lines_js_2) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
-    exports.formatStamp = exports.parseJsonObject = exports.parseTemplateRef = exports.adaptTitle = exports.renderTemplate = exports.backupTemplate = exports.describeTemplate = exports.SEARCH_MAX_LIMIT = exports.SEARCH_DEFAULT_LIMIT = exports.RETURN_FORM_NOTE = exports.STATEMENT_DRAFT_NOTE = exports.GL_DRAFT_NOTE = exports.NATIVE_PAGE_NOTE = exports.GL_IMPACT_NOTE = exports.BOM_DRAFT_NOTE = exports.BOM_NOTE = exports.RAW_FREEMARKER_REFUSAL = exports.RAW_REFUSAL = exports.NATIVE_TEMPLATE_REFUSAL = exports.NATIVE_REFUSAL = exports.PRINT_CHECKS_REFUSAL = exports.FREEMARKER_HINT = exports.BACKUP_FOLDER = exports.LABEL_RECORDS_REFUSAL = exports.LABEL_BARCODE_NOTE = exports.ValidationError = void 0;
+    exports.formatStamp = exports.parseJsonObject = exports.parseTemplateRef = exports.adaptTitle = exports.renderTemplate = exports.backupTemplate = exports.describeTemplate = exports.SEARCH_MAX_LIMIT = exports.SEARCH_DEFAULT_LIMIT = exports.PACKING_SLIP_ORDER_NOTE = exports.RETURN_FORM_NOTE = exports.STATEMENT_DRAFT_NOTE = exports.GL_DRAFT_NOTE = exports.NATIVE_PAGE_NOTE = exports.GL_IMPACT_NOTE = exports.BOM_DRAFT_NOTE = exports.BOM_NOTE = exports.RAW_FREEMARKER_REFUSAL = exports.RAW_REFUSAL = exports.NATIVE_TEMPLATE_REFUSAL = exports.NATIVE_REFUSAL = exports.PRINT_CHECKS_REFUSAL = exports.FREEMARKER_HINT = exports.BACKUP_FOLDER = exports.BILLABLE_LINES_NOTE = exports.LABEL_RECORDS_REFUSAL = exports.LABEL_BARCODE_NOTE = exports.ValidationError = void 0;
     Object.defineProperty(exports, "ValidationError", { enumerable: true, get: function () { return index_js_1.ValidationError; } });
     Object.defineProperty(exports, "LABEL_BARCODE_NOTE", { enumerable: true, get: function () { return label_data_js_2.LABEL_BARCODE_NOTE; } });
     Object.defineProperty(exports, "LABEL_RECORDS_REFUSAL", { enumerable: true, get: function () { return label_data_js_2.LABEL_RECORDS_REFUSAL; } });
+    Object.defineProperty(exports, "BILLABLE_LINES_NOTE", { enumerable: true, get: function () { return billable_lines_js_2.BILLABLE_LINES_NOTE; } });
     exports.BACKUP_FOLDER = '/SuiteScripts/CreativePlanning/pdf-template-backups';
-    exports.FREEMARKER_HINT = 'NetSuite hit a FreeMarker or layout error but gives no detail — run pdf-validate.sh on the draft. Common causes: an unclosed <#if>/<#list>, an unknown ?built-in, a ${…} left open, a <tr> or <td> outside its <table> or <tr>, position:absolute on a direct child of <body>, position:fixed.';
+    exports.FREEMARKER_HINT = 'NetSuite hit a FreeMarker or layout error but gives no detail — run pdf-validate.sh on the draft. Common causes: an unclosed <#if>/<#list>, an unknown ?built-in, a ${…} left open, a <tr> or <td> outside its <table> or <tr>, position:absolute or position:fixed on a direct child of <body>, a barcode value its code type can\'t encode.';
     exports.PRINT_CHECKS_REFUSAL = 'this template loops over `records` (a Print Checks batch layout), which a one-record preview cannot fill, so NetSuite would fail the render; validating and saving it still work — print a check batch in NetSuite to see it';
     // The Print Checks batch hands the template a `records` sequence; a single-record render never sets it.
     const PRINT_CHECKS_LOOP = /<#list\s+records\s/;
     exports.NATIVE_REFUSAL = 'native must be true or left out';
     exports.NATIVE_TEMPLATE_REFUSAL = 'native renders what the form prints, so it takes no templateId, scriptId or source';
     exports.RAW_REFUSAL = 'xml must be BFO markup: an <?xml …?> declaration and a <pdf>, <pdfset> or <html> root';
-    exports.RAW_FREEMARKER_REFUSAL = 'raw XML has no FreeMarker; use source';
+    exports.RAW_FREEMARKER_REFUSAL = 'raw XML must not contain FreeMarker (<#…> or ${…}); send it as source with a record';
     exports.BOM_NOTE = 'NetSuite prints the account\'s preferred bill of materials template, or its basic layout when none is set; a native preview can\'t choose another';
     exports.BOM_DRAFT_NOTE = 'inventory detail lots and the assembly-detail table aren\'t shown in a template preview; compare with native: true';
     exports.GL_IMPACT_NOTE = 'NetSuite prints the account\'s preferred GL impact template, or its basic layout when none is set; a native preview can\'t choose another';
@@ -39,6 +40,9 @@ define(["require", "exports", "N/log", "N/query", "N/record", "N/render", "N/sea
     const NATIVE_ONLY_KEYS = ['formId', 'shipgroup', 'location'];
     const LABEL_KEYS = ['printType', 'templateId', 'scriptId', 'source', 'labels', 'startLabel'];
     exports.RETURN_FORM_NOTE = 'returnForm isn\'t supplied by the preview, so the return-form section stays hidden';
+    exports.PACKING_SLIP_ORDER_NOTE = 'a sales order stands in for the item fulfillment: ship date, method and tracking come from the order';
+    // Roots NetSuite fills itself: search rows aliased `record` rendered a blank PDF with no error (SB2, 2026-12-15).
+    const RESERVED_ROOTS = ['record', 'companyInformation', 'user', 'preferences', 'nsfont', 'subsidiary'];
     exports.SEARCH_DEFAULT_LIMIT = 50;
     exports.SEARCH_MAX_LIMIT = 1000;
     // ============ Describe ============
@@ -102,7 +106,7 @@ define(["require", "exports", "N/log", "N/query", "N/record", "N/render", "N/sea
         const request = (0, exports.parseJsonObject)(body);
         if ('xml' in request)
             return translateRenderErrors(() => renderRaw(request));
-        const printType = request.printType ?? 'TRANSACTION';
+        const printType = typeof request.printType === 'string' ? request.printType.trim().toUpperCase() : request.printType ?? 'TRANSACTION';
         if (printType === 'TRANSACTION') {
             return translateRenderErrors(() => ('native' in request ? renderNativeTransaction(request) : renderTransaction(request)));
         }
@@ -144,17 +148,13 @@ define(["require", "exports", "N/log", "N/query", "N/record", "N/render", "N/sea
         if (PRINT_CHECKS_LOOP.test(renderer.templateContent))
             throw new index_js_1.ValidationError(exports.PRINT_CHECKS_REFUSAL);
         const transaction = record.load({ type: target.type, id: target.id });
+        const billable = (0, billable_lines_js_1.mergeBillableLines)(renderer.templateContent, transaction, target.id);
+        if (billable !== null)
+            renderer.templateContent = billable.source;
         renderer.addRecord({ templateName: 'record', record: transaction });
         addSubsidiaryRoot(renderer, transaction);
-        const pdfFile = renderer.renderAsPdf();
-        return {
-            mode: isDraft ? 'draft' : 'saved',
-            printType: 'TRANSACTION',
-            record: target,
-            pdf: pdfFile.getContents(),
-            pdfBytes: pdfFile.size,
-            xml: renderer.renderAsString(),
-        };
+        const result = renderToResult(renderer, isDraft, 'TRANSACTION', target);
+        return billable === null ? result : withExtras({ ...result, approximate: true }, { adaptations: billable.adaptations, notes: [billable_lines_js_1.BILLABLE_LINES_NOTE] });
     };
     // What NetSuite itself prints or attaches through the record's form (or formId); HTML mode returns the merged markup.
     const renderNativeTransaction = (body) => {
@@ -335,21 +335,31 @@ define(["require", "exports", "N/log", "N/query", "N/record", "N/render", "N/sea
         const limit = requireLimit(request.limit);
         const resultsAlias = requireResultsAlias(request.resultsAlias);
         const savedSearch = search.load({ id: searchId });
-        // One row past the limit tells whether the search had more; getRange can't go past 1000.
+        // One row past the limit tells whether the search had more; getRange can't go past 1000, so there the search's count decides.
         const fetched = savedSearch.run().getRange({ start: 0, end: Math.min(limit + 1, exports.SEARCH_MAX_LIMIT) });
-        const truncated = fetched.length > limit || (limit === exports.SEARCH_MAX_LIMIT && fetched.length === exports.SEARCH_MAX_LIMIT);
+        const filledMaximum = limit === exports.SEARCH_MAX_LIMIT && fetched.length === exports.SEARCH_MAX_LIMIT;
+        const truncated = fetched.length > limit || (filledMaximum && savedSearch.runPaged().count > exports.SEARCH_MAX_LIMIT);
         const rows = fetched.slice(0, limit);
         const { renderer, isDraft } = prepareRenderer(template);
+        const notes = unreadAliasNotes(renderer.templateContent, resultsAlias);
         renderer.addSearchResults({ templateName: resultsAlias, searchResult: rows });
         const pdfFile = renderer.renderAsPdf();
-        return {
+        return withExtras({
             mode: isDraft ? 'draft' : 'saved',
             printType: 'SEARCH',
             record: { searchId, searchType: String(savedSearch.searchType), resultCount: rows.length, truncated },
             pdf: pdfFile.getContents(),
             pdfBytes: pdfFile.size,
             xml: renderer.renderAsString(),
-        };
+        }, { notes });
+    };
+    // A template that lists another name renders blank with no error, so the note names what it does list.
+    const unreadAliasNotes = (source, resultsAlias) => {
+        if (new RegExp(`\\b${resultsAlias}\\b`).test(source))
+            return [];
+        const listedNames = [...new Set([...source.matchAll(/<#list\s+([A-Za-z_][A-Za-z0-9_]*)/g)].map((loop) => loop[1]))];
+        const listed = listedNames.length > 0 ? `; it lists ${listedNames.join(', ')}` : '';
+        return [`the template never reads ${resultsAlias}, so the rows print nowhere${listed}`];
     };
     const renderPickingTicket = (body) => {
         if ('native' in body)
@@ -394,7 +404,10 @@ define(["require", "exports", "N/log", "N/query", "N/record", "N/render", "N/sea
         const salesOrderId = target.type === 'salesorder' ? target.id : requireFulfillmentSalesOrder(target.id);
         const { renderer, isDraft } = prepareRenderer(template);
         const { adaptations } = adaptRendererTitle(renderer, 'Packing Slip');
-        const notes = renderer.templateContent.includes('returnForm') ? [exports.RETURN_FORM_NOTE] : [];
+        const notes = [
+            ...(target.type === 'salesorder' ? [exports.PACKING_SLIP_ORDER_NOTE] : []),
+            ...(renderer.templateContent.includes('returnForm') ? [exports.RETURN_FORM_NOTE] : []),
+        ];
         const shipped = record.load({ type: target.type, id: target.id });
         const salesOrder = target.type === 'salesorder'
             ? shipped
@@ -403,7 +416,6 @@ define(["require", "exports", "N/log", "N/query", "N/record", "N/render", "N/sea
         renderer.addRecord({ templateName: 'salesorder', record: salesOrder });
         addSubsidiaryRoot(renderer, salesOrder);
         const result = renderToResult(renderer, isDraft, 'PACKINGSLIP', target);
-        // Without a fulfillment the sales order stands in for it, so ship date, method and phone come from the order.
         return withExtras(target.type === 'salesorder' ? { ...result, approximate: true } : result, { adaptations, notes });
     };
     const renderNativePackingSlip = (body) => {
@@ -553,9 +565,13 @@ define(["require", "exports", "N/log", "N/query", "N/record", "N/render", "N/sea
     const requireResultsAlias = (value) => {
         if (value === undefined)
             return 'results';
-        if (typeof value === 'string' && /^[A-Za-z_][A-Za-z0-9_]*$/.test(value))
-            return value;
-        throw new index_js_1.ValidationError(`resultsAlias must be a FreeMarker name like results, got ${JSON.stringify(value)}`);
+        if (typeof value !== 'string' || !/^[A-Za-z_][A-Za-z0-9_]*$/.test(value)) {
+            throw new index_js_1.ValidationError(`resultsAlias must be a FreeMarker name like results, got ${JSON.stringify(value)}`);
+        }
+        if (RESERVED_ROOTS.some((root) => root === value)) {
+            throw new index_js_1.ValidationError(`resultsAlias can't be ${value}: NetSuite fills ${RESERVED_ROOTS.slice(0, -1).join(', ')} and ${RESERVED_ROOTS[RESERVED_ROOTS.length - 1]} itself`);
+        }
+        return value;
     };
     // Only JSON true: a "true" string or a false would otherwise switch modes silently.
     const requireNative = (value) => {
