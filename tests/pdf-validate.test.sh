@@ -322,6 +322,21 @@ sed -n '1,8p;11p;14,$p' "$fixtures/position-fixed.xml" | grep -v '<style>' > "$t
 run_validator "$tmp/fixed-in-cell.xml"
 assert_eq "$status" 0 "position:fixed only inside a table cell exits 0, so the template can be saved"
 
+run_validator "$fixtures/graphs-ok.xml"
+assert_eq "$status" 0 "graphs, shapes, corner-radius, rotate, alpha() and a landscape <pbr> exit 0"
+assert_contains "$output" "0 errors, 0 warnings" "elements and attributes that rendered in Sandbox 2 are not reported (gradient() in a bargraph <gdata color> included)"
+
+run_validator "$fixtures/gradients.xml"
+assert_eq "$status" 1 "a background-color gradient() exits 1"
+assert_line '^ERROR 12:47 bfo\.css-value background-color: gradient\(\) fails the render' "gradient() in a background-color attribute is an error"
+assert_line '^ERROR 13:36 bfo\.css-value background-color: gradient\(\) fails the render' "gradient() in a background-color declaration is an error"
+assert_line '^WARN 8:19 bfo\.css-value background-image: CSS gradients are ignored' "a CSS linear-gradient is a warning: it draws nothing"
+assert_line '^WARN 7:48 bfo\.css color in a \* rule beats' "a text colour in a * rule is a warning"
+assert_line '^WARN 14:1 bfo\.element <svg> is unsupported in BFO \(ignored\)' "<svg> is reported as ignored"
+sed 's/color: #333433; }/}/' "$fixtures/gradients.xml" > "$tmp/no-star-color.xml"
+run_validator "$tmp/no-star-color.xml"
+assert_not_contains "$output" "* rule beats" "a * rule without color is not reported"
+
 : > "$tmp/empty.xml"
 run_validator "$tmp/empty.xml"
 assert_eq "$status" 1 "an empty file exits 1"

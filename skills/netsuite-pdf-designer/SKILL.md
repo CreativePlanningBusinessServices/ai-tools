@@ -70,14 +70,20 @@ the alias is wrong; stop and check it rather than linking a guessed host.
   FreeMarker construct (unclosed `<#if>`, unknown `?built-in`) fails with `UNEXPECTED_ERROR` and no
   detail, which the RESTlet translates into a hint to run the validator. So do a `<tr>` or `<td>`
   outside its `<table>` or `<tr>`, `position:absolute` or `position:fixed` directly inside `<body>`,
-  and a barcode value its code type can't encode. Malformed XML usually comes back with a clear
-  "Error Parsing XML" message, as does a printed string literal with a bare `&`.
+  a barcode value its code type can't encode, and a `gradient(…)` used as a `background-color`.
+  Malformed XML usually comes back with a clear "Error Parsing XML" message, as does a printed
+  string literal with a bare `&`.
 - Other FreeMarker **runtime** mistakes don't fail at all: an out-of-range index, a division by
   zero, `?number` on text and a missing `<#include>` each print nothing, and `x!"default"` never
   fires on a record field (`references/freemarker.md` → Null safety). A blank or a wrong total is
   the only sign, so read the preview.
-- Unsupported tags and CSS that parse (`display:flex`, `grid`, `border-radius`, `rem`) are ignored
-  silently. `scripts/pdf-validate.sh` catches these, plus FreeMarker structure and XML errors.
+- Unsupported tags and CSS that parse (`display:flex`, `grid`, `border-radius`, `rem`, `<svg>`,
+  `linear-gradient`) are ignored silently. `scripts/pdf-validate.sh` catches these, plus FreeMarker
+  structure and XML errors.
+- BFO's own drawing works in NetSuite: `<piegraph>` and `<bargraph>` with `<gdata>`, `<shape>`
+  paths, `<circle>`, `corner-radius` for rounded corners and `rotate` (`references/bfo.md` →
+  Graphs and vector shapes). Charts also draw in pure markup, from cells whose widths FreeMarker
+  computes.
 - A draft render of a template's own source gives the same PDF as the saved render, so draft
   previews are faithful.
 - Standard templates (scriptid `STDTMPL…`, `isStandard: true`) can be read and rendered but not
@@ -488,8 +494,10 @@ Restore = step 6 with the backup's contents as the draft:
    (`bfo.position`), a printed FreeMarker string literal with a bare `&` or a stray `<`
    (`freemarker.string-markup`: write `&amp;` or `&lt;` in the literal), a literal barcode value
    its code type can't encode (`bfo.barcode-value`), and CSS that breaks the render
-   (`bfo.css-value … (breaks)`). `WARN` means BFO ignores
-   or only partly supports something (`bfo.css`, `bfo.css-value`, `bfo.unit`, `bfo.attribute`),
+   (`bfo.css-value … (breaks)`, or a `gradient()` background: use stepped tints). `WARN` means
+   BFO ignores or only partly supports something (`bfo.css`, `bfo.css-value`, `bfo.unit`,
+   `bfo.attribute`; a CSS gradient draws nothing, and a text colour in a `*` rule beats the colour
+   cells set, so move it to `body`),
    may drop an element it doesn't know (`bfo.element`: check the PDF), text in a `<div>` won't draw
    (`netsuite.div-text`), an absolute or fixed position in a `<style>` rule couldn't be checked, or
    `position:fixed` inside a cell or block renders misplaced (`bfo.position`), there is no `<head>`
@@ -615,6 +623,10 @@ Restore = step 6 with the backup's contents as the draft:
   aren't "available without login" go through `<@filecabinet nstype="image" src="…"/>`.
   The merged XML embeds `<@filecabinet>` images as data URIs, so it can be much larger than the
   source (a 591 KB logo grew it from 132 KB to 920 KB); an image given by a public URL stays a URL.
+  A `data:image/png;base64,…` URI in `<img src>` also renders, with no File Cabinet file.
+- **Computed numbers print through NetSuite's number format** (`32.50`, `1.78E12`): write a
+  computed value in an attribute (a cell width, a graph value) with `?c`, and give display values
+  a pattern or `nsformat_currency` (`references/freemarker.md` → Formatting).
 - **Invoice item lines have no `memo` field**: `${item.memo}` prints blank and has no label. A
   "Memo column" on an item table means `${item.description}`, which is `transactionline.memo` in
   SuiteQL.

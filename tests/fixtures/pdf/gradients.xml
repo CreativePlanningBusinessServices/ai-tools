@@ -1,0 +1,16 @@
+<?xml version="1.0"?>
+<!DOCTYPE pdf PUBLIC "-//big.faceless.org//report" "report-1.1.dtd">
+<pdf>
+<head>
+    <link name="NotoSans" type="font" subtype="truetype" src="${nsfont.NotoSans_Regular}" bytes="2" />
+    <style>
+        * { font-family: NotoSans, sans-serif; color: #333433; }
+        td.band { background-image: linear-gradient(#165D7D, #D0DEE5); }
+    </style>
+</head>
+<body size="Letter">
+<table width="100%"><tr><td background-color="gradient(#165D7D,#D0DEE5)"><p>attribute</p></td></tr></table>
+<table width="100%"><tr><td style="background-color: gradient(#165D7D, #D0DEE5);"><p>css</p></td></tr></table>
+<svg width="100" height="50"><rect x="0" y="0" width="100" height="50" /></svg>
+</body>
+</pdf>
