@@ -326,6 +326,25 @@ run_validator "$fixtures/graphs-ok.xml"
 assert_eq "$status" 0 "graphs, shapes, corner-radius, rotate, alpha() and a landscape <pbr> exit 0"
 assert_contains "$output" "0 errors, 0 warnings" "elements and attributes that rendered in Sandbox 2 are not reported (gradient() in a bargraph <gdata color> included)"
 
+cat > "$tmp/graph-unverified.xml" <<'XML'
+<?xml version="1.0"?>
+<!DOCTYPE pdf PUBLIC "-//big.faceless.org//report" "report-1.1.dtd">
+<pdf>
+<head>
+    <link name="NotoSans" type="font" subtype="truetype" src="${nsfont.NotoSans_Regular}" bytes="2" />
+</head>
+<body size="Letter">
+<piegraph width="120" height="120" display-key="true" display-percentage="true" xrotation="30" pie-height="12" font-size="7pt"><gdata name="A" value="1" /></piegraph>
+<bargraph width="300" height="150" display-barvalues="true"><gdata name="B" value="2" /></bargraph>
+</body>
+</pdf>
+XML
+run_validator "$tmp/graph-unverified.xml"
+assert_eq "$status" 0 "graph attributes that showed no effect are warnings, not errors"
+for attribute in "piegraph display-key" "piegraph display-percentage" "piegraph xrotation" "piegraph pie-height" "piegraph font-size" "bargraph display-barvalues"; do
+  assert_line "^WARN [0-9]+:[0-9]+ bfo\\.attribute <$attribute> is unverified" "<$attribute> has no effect seen in a render, so it is unverified"
+done
+
 run_validator "$fixtures/gradients.xml"
 assert_eq "$status" 1 "a background-color gradient() exits 1"
 assert_line '^ERROR 12:47 bfo\.css-value background-color: gradient\(\) fails the render' "gradient() in a background-color attribute is an error"

@@ -24,8 +24,8 @@
     "netsuite-probe-2026-12": "Sandbox 2 render probes during the PDF designer capability test, 2026-12-15 (raw and draft renders); not a public document"
   },
   "notes": [
-    "Status vocabulary: supported = documented by BFO or NetSuite, or confirmed by a sandbox render; partial = works with a stated condition; unsupported = documented as not implemented, or ignored/failing in the sandbox probe; unverified = not pinned to a fetched source or sandbox render (see note).",
-    "BFO's published reference is for Report Generator 1.1.x (userguide 1.1.63). NetSuite's help lists BFO 1.2.10 and FreeMarker 2.3.26 (netsuite-third-party), but the sandbox probe saw FreeMarker 2.3.34, so the doc version numbers lag the engine. BFO claims are 'documented', not 'tested in NetSuite', unless the source is netsuite-probe-2026-10.",
+    "Status vocabulary: supported = documented by BFO or NetSuite, or a sandbox render showed its effect; partial = works with a stated condition; unsupported = documented as not implemented, or ignored/failing in a sandbox probe; unverified = not pinned to a fetched source or a seen effect (see note). A render that merely succeeds is not confirmation: an attribute BFO ignores parses and renders too, so mark it supported only after the PDF shows what it does (2026-12-15: display-barvalues and display-percentage rendered without error and drew nothing).",
+    "BFO's published reference is for Report Generator 1.1.x (userguide 1.1.63). NetSuite's help lists BFO 1.2.10 and FreeMarker 2.3.26 (netsuite-third-party), but the sandbox probe saw FreeMarker 2.3.34, so the doc version numbers lag the engine. BFO claims are 'documented', not 'tested in NetSuite', unless the source is a netsuite-probe entry (netsuite-probe-2026-10, netsuite-probe-2026-12).",
     "BFO attributes and CSS properties are the same thing: a style=\"...\" attribute or a <style> rule sets the same names as an XML attribute (userguide, 'Stylesheet definitions'). Attribute pages in bfo-css say 'Used By: All block elements' for most layout attributes; element attribute lists here are expanded from the per-element pages plus their shared attribute pages (border-top-color, margin-left, header-height ...).",
     "effect: every css entry, css value and attribute marked unsupported or partial says what happens. ignored = silently dropped (sandbox probe: flex, grid, border-radius, rem); breaks = fails the render (sandbox probe: position:absolute with no position:relative ancestor); unknown = not tested. Validator mapping: breaks -> ERROR, ignored and unknown -> WARN. Value-level effects live in css[prop].valueEffects[keyword] (values themselves stay plain status strings); use the value effect first, then the entry effect.",
     "Attribute lookup rule: status = elements[el].attributes[attr] // globalAttributes[attr]; if neither has it the status is unknown and the validator WARNs. Attributes of unsupported/partial status carry their effect in elements[el].attributeEffects[attr].",
@@ -4094,7 +4094,7 @@
       "attributes": {
         "width": "supported",
         "height": "supported",
-        "display-barvalues": "supported",
+        "display-barvalues": "unverified",
         "yaxis-label": "supported",
         "xaxis": "unverified",
         "xaxis-label": "unverified",
@@ -4107,11 +4107,11 @@
         "yaxis-formatter": "unverified",
         "min-y": "unverified",
         "axes-color": "unverified",
-        "bar-width": "unverified",
+        "bar-width": "supported",
         "bar-depth": "unverified",
         "round-bars": "unverified"
       },
-      "note": "Rendered in Sandbox 2 (2026-12-15) with axes, a y-axis label and bar values. <gdata color=\"gradient(#a,#b)\"> draws gradient bars (the only place gradient() works).",
+      "note": "Rendered in Sandbox 2 (2026-12-15) with axes and a y-axis label (yaxis-label). bar-width=\"0.6\" draws gaps between the bars. display-barvalues=\"true\" rendered without error but drew no values, in two renders: put the value in the <gdata name> label instead. <gdata color=\"gradient(#a,#b)\"> draws gradient bars (the only place gradient() works).",
       "source": "netsuite-probe-2026-12"
     },
     "datacurve": {
@@ -4161,11 +4161,11 @@
       "attributes": {
         "width": "supported",
         "height": "supported",
-        "display-key": "supported",
-        "display-percentage": "supported",
-        "xrotation": "supported",
-        "pie-height": "supported",
-        "font-size": "supported",
+        "display-key": "unverified",
+        "display-percentage": "unverified",
+        "xrotation": "unverified",
+        "pie-height": "unverified",
+        "font-size": "unverified",
         "key": "unverified",
         "display-zeros": "unverified",
         "other-label": "unverified",
@@ -4179,7 +4179,7 @@
         "yrotation": "unverified",
         "zrotation": "unverified"
       },
-      "note": "Rendered in Sandbox 2 (2026-12-15): a pie with brand colours per <gdata color>, a key and percentages. width and height are required. The key draws in BFO default font with a dark border; keybox-border-color made no visible change. xrotation with pie-height did not tilt the pie visibly.",
+      "note": "Rendered in Sandbox 2 (2026-12-15): a pie with brand colours per <gdata color> and a boxed key. width and height are required. The key drew with and without display-key=\"true\" (a probe without the attribute still had one), so the key is the default and display-key has no isolated effect; its documented values were not read. Rendered without error but showed no effect: display-percentage drew no percentages; xrotation with pie-height did not tilt the pie; keybox-border-color left the key border dark; whether font-size changes the key text was not checked. The key draws in BFO default font.",
       "source": "netsuite-probe-2026-12"
     },
     "sample": {
