@@ -78,10 +78,14 @@ define(["require", "exports", "N/query", "./freemarker-constructs.js", "./freema
         return `{${overrides.join(', ')}}`;
     };
     // Ahead of anything that could read the list: the first directive, macro call or interpolation, or the root element.
+    // A FreeMarker comment is blanked for the search, since nothing placed inside one ever runs.
     const injectBeforeFirstConstruct = (source, assigns) => {
-        const firstConstruct = (0, freemarker_constructs_js_1.findConstructs)(source)
-            .find((construct) => construct.kind !== 'comment' && !source.startsWith('<#ftl', construct.start));
-        const rootElement = ROOT_ELEMENT.exec(source);
+        const constructs = (0, freemarker_constructs_js_1.findConstructs)(source);
+        const firstConstruct = constructs.find((construct) => construct.kind !== 'comment' && !source.startsWith('<#ftl', construct.start));
+        const withoutComments = constructs
+            .filter((construct) => construct.kind === 'comment')
+            .reduce((text, comment) => text.slice(0, comment.start) + ' '.repeat(comment.end - comment.start) + text.slice(comment.end), source);
+        const rootElement = ROOT_ELEMENT.exec(withoutComments);
         const insertAt = Math.min(firstConstruct?.start ?? source.length, rootElement?.index ?? source.length);
         return source.slice(0, insertAt) + assigns + source.slice(insertAt);
     };

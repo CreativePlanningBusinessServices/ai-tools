@@ -1,4 +1,4 @@
-define(["require", "exports", "N/log", "N/query", "N/record", "N/render", "N/search", "../file-cabinet/index.js", "./statement-data.js", "./label-data.js", "./gl-data.js", "./billable-lines.js", "./label-data.js", "./billable-lines.js"], function (require, exports, log, query, record, render, search, index_js_1, statement_data_js_1, label_data_js_1, gl_data_js_1, billable_lines_js_1, label_data_js_2, billable_lines_js_2) {
+define(["require", "exports", "N/log", "N/query", "N/record", "N/render", "N/search", "../file-cabinet/index.js", "./statement-data.js", "./label-data.js", "./gl-data.js", "./billable-lines.js", "./freemarker-constructs.js", "./label-data.js", "./billable-lines.js"], function (require, exports, log, query, record, render, search, index_js_1, statement_data_js_1, label_data_js_1, gl_data_js_1, billable_lines_js_1, freemarker_constructs_js_1, label_data_js_2, billable_lines_js_2) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.formatStamp = exports.parseJsonObject = exports.parseTemplateRef = exports.adaptTitle = exports.renderTemplate = exports.backupTemplate = exports.describeTemplate = exports.SEARCH_MAX_LIMIT = exports.SEARCH_DEFAULT_LIMIT = exports.PACKING_SLIP_ORDER_NOTE = exports.RETURN_FORM_NOTE = exports.STATEMENT_DRAFT_NOTE = exports.GL_DRAFT_NOTE = exports.NATIVE_PAGE_NOTE = exports.GL_IMPACT_NOTE = exports.BOM_DRAFT_NOTE = exports.BOM_NOTE = exports.RAW_FREEMARKER_REFUSAL = exports.RAW_REFUSAL = exports.NATIVE_TEMPLATE_REFUSAL = exports.NATIVE_REFUSAL = exports.PRINT_CHECKS_REFUSAL = exports.FREEMARKER_HINT = exports.BACKUP_FOLDER = exports.BILLABLE_LINES_NOTE = exports.LABEL_RECORDS_REFUSAL = exports.LABEL_BARCODE_NOTE = exports.ValidationError = void 0;
@@ -42,6 +42,7 @@ define(["require", "exports", "N/log", "N/query", "N/record", "N/render", "N/sea
     exports.RETURN_FORM_NOTE = 'returnForm isn\'t supplied by the preview, so the return-form section stays hidden';
     exports.PACKING_SLIP_ORDER_NOTE = 'a sales order stands in for the item fulfillment: ship date, method and tracking come from the order';
     // Roots NetSuite fills itself: search rows aliased `record` rendered a blank PDF with no error (SB2, 2026-12-15).
+    const TAG_OPENER = /^[<[]\/?[#@][\w.]*/;
     const RESERVED_ROOTS = ['record', 'companyInformation', 'user', 'preferences', 'nsfont', 'subsidiary'];
     exports.SEARCH_DEFAULT_LIMIT = 50;
     exports.SEARCH_MAX_LIMIT = 1000;
@@ -355,11 +356,19 @@ define(["require", "exports", "N/log", "N/query", "N/record", "N/render", "N/sea
     };
     // A template that lists another name renders blank with no error, so the note names what it does list.
     const unreadAliasNotes = (source, resultsAlias) => {
-        if (new RegExp(`\\b${resultsAlias}\\b`).test(source))
+        if (templateReads(source, resultsAlias))
             return [];
         const listedNames = [...new Set([...source.matchAll(/<#list\s+([A-Za-z_][A-Za-z0-9_]*)/g)].map((loop) => loop[1]))];
         const listed = listedNames.length > 0 ? `; it lists ${listedNames.join(', ')}` : '';
         return [`the template never reads ${resultsAlias}, so the rows print nowhere${listed}`];
+    };
+    // A read is the bare name in FreeMarker code: not static text, a comment, a string literal, a field of another value
+    // (`row.results`) or the directive's own name (`<#list`).
+    const templateReads = (source, name) => {
+        const bareName = new RegExp(`(?<![\\w.])${name}(?!\\w)`);
+        return (0, freemarker_constructs_js_1.findConstructs)(source)
+            .filter((construct) => construct.kind !== 'comment')
+            .some((construct) => (0, freemarker_constructs_js_1.codeSegments)(source.slice(construct.start, construct.end).replace(TAG_OPENER, '')).some((code) => bareName.test(code)));
     };
     const renderPickingTicket = (body) => {
         if ('native' in body)

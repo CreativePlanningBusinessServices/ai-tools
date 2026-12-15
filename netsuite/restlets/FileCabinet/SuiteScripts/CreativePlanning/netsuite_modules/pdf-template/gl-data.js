@@ -125,7 +125,7 @@ define(["require", "exports", "N/query", "../file-cabinet/index.js", "./freemark
       JOIN account ON account.id = accountingLine.account
       WHERE accountingLine.transaction = ?
         AND accountingLine.accountingbook = (SELECT id FROM accountingbook WHERE isprimary = 'T')
-      ORDER BY accountingLine.transactionline`,
+      ORDER BY accountingLine.transactionline, accountingLine.account`,
             params: [transactionId],
             pageSize: LINE_PAGE_SIZE,
         });
