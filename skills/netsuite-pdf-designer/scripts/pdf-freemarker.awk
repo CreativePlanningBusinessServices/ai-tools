@@ -51,7 +51,6 @@ function end_directive(   name, parents, macro_name) {
     assignedName = substr(body, RSTART, RLENGTH); sub(/^[a-z]+[ \t\r\n]+/, "", assignedName); assigned[assignedName] = 1
   }
   if (!closing) { check_header_references(body); note_printing_directive(body) }
-  if (!closing && body ~ /^(assign|global|local)[ \t\r\n]/) note_rebound(assignedName)
   if (kind == "@" || !match(body, /^[a-zA-Z_]+/)) return
   name = camel_to_lower(substr(body, 1, RLENGTH), "")
   if (!(name in directive)) { finding("ERROR", startLine, startCol, "freemarker.directive", "<#" name "> is not a FreeMarker directive"); return }
@@ -88,7 +87,7 @@ function close_block(name,   level) {
 # nesting checks inside these ranges.
 function pop_level() {
   if (stackName[depth] ~ /^(macro|function)$/) print "M\t" stackLine[depth] "\t" stackCol[depth] "\t" startLine "\t" startCol > macroFile
-  loopVariables[depth] = ""; parameters[depth] = ""; rebound[depth] = ""
+  loopVariables[depth] = ""; parameters[depth] = ""
   if (alternate[depth]) hiddenLevels--; depth--
 }
 # "list seq as item" or "list map as key, value" or "items as item" -> "item" or "key value"
@@ -121,16 +120,6 @@ function loop_bound(variable,   level) {
 # A loop variable or a macro/function parameter: either may itself be named row_index.
 function name_bound(name,   level) {
   for (level = depth; level > 0; level--) if (index(" " loopVariables[level] " " parameters[level] " ", " " name " ")) return 1
-  return 0
-}
-# <#local label = …> inside a macro that takes label: from there on the name is the assigned value, for the rest of
-# the scope that bound it.
-function note_rebound(name,   level) {
-  for (level = depth; level > 0; level--)
-    if (index(" " loopVariables[level] " " parameters[level] " ", " " name " ")) { rebound[level] = rebound[level] " " name; return }
-}
-function name_rebound(name,   level) {
-  for (level = depth; level > 0; level--) if (index(rebound[level] " ", " " name " ")) return 1
   return 0
 }
 # Renaming a loop (as item -> as component) and leaving item_index or item?counter behind renders without error in
@@ -226,16 +215,15 @@ function note_printing_directive(text) {
   else if (!sub(/^(assign|global|local)[ \t\r\n]+[a-zA-Z_][a-zA-Z0-9_]*[ \t\r\n]*=/, "", text)) return
   note_printed_variables(text)
 }
-# A name an enclosing loop or macro binds is that binding, not the assigned variable of the same name (unless the
-# scope has reassigned it), and a name right before a single = is the target of an assignment or the name of a macro
-# argument, not a value.
+# A name an enclosing loop or macro binds is that binding, not the assigned variable of the same name, and a name
+# right before a single = is the target of an assignment or the name of a macro argument, not a value.
 function note_printed_variables(text,   rest, name, before) {
   gsub(/"([^"\\]|\\.)*"|'([^'\\]|\\.)*'/, "", text)
   rest = text
   while (match(rest, /[a-zA-Z_][a-zA-Z0-9_]*/)) {
     before = RSTART > 1 ? substr(rest, RSTART - 1, 1) : ""
     name = substr(rest, RSTART, RLENGTH); rest = substr(rest, RSTART + RLENGTH)
-    if (before == "." || before == "?" || rest ~ /^[ \t\r\n]*=([^=]|$)/ || (name_bound(name) && !name_rebound(name))) continue
+    if (before == "." || before == "?" || rest ~ /^[ \t\r\n]*=([^=]|$)/ || name_bound(name)) continue
     if (!escapes_markup(rest)) printedBare[name] = 1
   }
 }
