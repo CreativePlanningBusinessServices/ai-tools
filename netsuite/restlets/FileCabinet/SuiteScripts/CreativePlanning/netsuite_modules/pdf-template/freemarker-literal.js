@@ -37,10 +37,11 @@ define(["require", "exports", "../file-cabinet/index.js"], function (require, ex
     // Data is never markup. An auto-escaping template escapes it on output, so escaping here would show "&amp;".
     // Only fields the caller names break lines; others can sit in attributes (template 26's barcodes).
     const toTemplateText = (text, options, field) => {
-        const escaped = options.autoEscapes ? text : text
+        const markupEscaped = options.autoEscapes ? text : text
             .replace(/&/g, '&amp;')
             .replace(/</g, '&lt;')
-            .replace(/>/g, '&gt;')
+            .replace(/>/g, '&gt;');
+        const escaped = options.autoEscapes || !options.escapeQuotes ? markupEscaped : markupEscaped
             .replace(/"/g, '&quot;')
             .replace(/'/g, '&#39;');
         const lineBreak = options.breakLines(field) && !options.autoEscapes ? '<br />' : ' ';

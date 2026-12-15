@@ -1,13 +1,14 @@
 define(["require", "exports", "N/log", "N/query", "N/record", "N/render", "N/search", "../file-cabinet/index.js", "./statement-data.js", "./label-data.js", "./gl-data.js", "./billable-lines.js", "./freemarker-constructs.js", "./label-data.js", "./billable-lines.js"], function (require, exports, log, query, record, render, search, index_js_1, statement_data_js_1, label_data_js_1, gl_data_js_1, billable_lines_js_1, freemarker_constructs_js_1, label_data_js_2, billable_lines_js_2) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
-    exports.formatStamp = exports.parseJsonObject = exports.parseTemplateRef = exports.adaptTitle = exports.renderTemplate = exports.backupTemplate = exports.describeTemplate = exports.SEARCH_MAX_LIMIT = exports.SEARCH_DEFAULT_LIMIT = exports.PACKING_SLIP_ORDER_NOTE = exports.RETURN_FORM_NOTE = exports.STATEMENT_DRAFT_NOTE = exports.GL_DRAFT_NOTE = exports.NATIVE_PAGE_NOTE = exports.GL_IMPACT_NOTE = exports.BOM_DRAFT_NOTE = exports.BOM_NOTE = exports.RAW_FREEMARKER_REFUSAL = exports.RAW_REFUSAL = exports.NATIVE_TEMPLATE_REFUSAL = exports.NATIVE_REFUSAL = exports.PRINT_CHECKS_REFUSAL = exports.FREEMARKER_HINT = exports.BACKUP_FOLDER = exports.BILLABLE_LINES_NOTE = exports.LABEL_RECORDS_REFUSAL = exports.LABEL_BARCODE_NOTE = exports.ValidationError = void 0;
+    exports.formatStamp = exports.parseJsonObject = exports.parseTemplateRef = exports.adaptTitle = exports.renderTemplate = exports.backupTemplate = exports.describeTemplate = exports.SEARCH_MAX_LIMIT = exports.SEARCH_DEFAULT_LIMIT = exports.PACKING_SLIP_ORDER_NOTE = exports.RETURN_FORM_NOTE = exports.STATEMENT_DRAFT_NOTE = exports.GL_DRAFT_NOTE = exports.NATIVE_PAGE_NOTE = exports.GL_IMPACT_NOTE = exports.BOM_DRAFT_NOTE = exports.BOM_NOTE = exports.RAW_FREEMARKER_REFUSAL = exports.RAW_REFUSAL = exports.NATIVE_TEMPLATE_REFUSAL = exports.NATIVE_REFUSAL = exports.PRINT_CHECKS_REFUSAL = exports.RAW_LAYOUT_HINT = exports.FREEMARKER_HINT = exports.BACKUP_FOLDER = exports.BILLABLE_LINES_NOTE = exports.LABEL_RECORDS_REFUSAL = exports.LABEL_BARCODE_NOTE = exports.ValidationError = void 0;
     Object.defineProperty(exports, "ValidationError", { enumerable: true, get: function () { return index_js_1.ValidationError; } });
     Object.defineProperty(exports, "LABEL_BARCODE_NOTE", { enumerable: true, get: function () { return label_data_js_2.LABEL_BARCODE_NOTE; } });
     Object.defineProperty(exports, "LABEL_RECORDS_REFUSAL", { enumerable: true, get: function () { return label_data_js_2.LABEL_RECORDS_REFUSAL; } });
     Object.defineProperty(exports, "BILLABLE_LINES_NOTE", { enumerable: true, get: function () { return billable_lines_js_2.BILLABLE_LINES_NOTE; } });
     exports.BACKUP_FOLDER = '/SuiteScripts/CreativePlanning/pdf-template-backups';
-    exports.FREEMARKER_HINT = 'NetSuite hit a FreeMarker or layout error but gives no detail — run pdf-validate.sh on the draft. Common causes: an unclosed <#if>/<#list>, an unknown ?built-in, a ${…} left open, a <tr> or <td> outside its <table> or <tr>, position:absolute or position:fixed on a direct child of <body>, a barcode value its code type can\'t encode.';
+    exports.FREEMARKER_HINT = 'NetSuite hit a FreeMarker or layout error but gives no detail — run pdf-validate.sh on the draft. Common causes: an unclosed <#if>/<#list>, an unknown ?built-in, a ${…} left open, a <tr> or <td> outside its <table> or <tr>, position:absolute or position:fixed on a direct child of <body>, a barcode value its code type can\'t encode, gradient() as a background-color.';
+    exports.RAW_LAYOUT_HINT = 'NetSuite\'s BFO renderer failed on this markup but gives no detail — run pdf-validate.sh --merged on it. Common causes: a <tr> or <td> outside its <table> or <tr>, position:absolute or position:fixed on a direct child of <body>, a barcode value its code type can\'t encode, gradient() as a background-color.';
     exports.PRINT_CHECKS_REFUSAL = 'this template loops over `records` (a Print Checks batch layout), which a one-record preview cannot fill, so NetSuite would fail the render; validating and saving it still work — print a check batch in NetSuite to see it';
     // The Print Checks batch hands the template a `records` sequence; a single-record render never sets it.
     const PRINT_CHECKS_LOOP = /<#list\s+records\s/;
@@ -106,7 +107,7 @@ define(["require", "exports", "N/log", "N/query", "N/record", "N/render", "N/sea
     const renderTemplate = (body) => {
         const request = (0, exports.parseJsonObject)(body);
         if ('xml' in request)
-            return translateRenderErrors(() => renderRaw(request));
+            return translateRenderErrors(() => renderRaw(request), exports.RAW_LAYOUT_HINT);
         const printType = typeof request.printType === 'string' ? request.printType.trim().toUpperCase() : request.printType ?? 'TRANSACTION';
         if (printType === 'TRANSACTION') {
             return translateRenderErrors(() => ('native' in request ? renderNativeTransaction(request) : renderTransaction(request)));
@@ -129,14 +130,14 @@ define(["require", "exports", "N/log", "N/query", "N/record", "N/render", "N/sea
         throw new index_js_1.ValidationError(`${String(printType)} has no preview yet — supported: TRANSACTION, STATEMENT, SEARCH, PICKINGTICKET, PACKINGSLIP, SHIPPINGLABEL, MAILINGLABEL, ITEMLABEL, GLIMPACT, BOM`);
     };
     exports.renderTemplate = renderTemplate;
-    const translateRenderErrors = (operation) => {
+    const translateRenderErrors = (operation, hint = exports.FREEMARKER_HINT) => {
         try {
             return operation();
         }
         catch (err) {
             if (err?.name === 'UNEXPECTED_ERROR') {
                 log.error('opaque render error', err);
-                throw new index_js_1.ValidationError(exports.FREEMARKER_HINT);
+                throw new index_js_1.ValidationError(hint);
             }
             throw err;
         }
