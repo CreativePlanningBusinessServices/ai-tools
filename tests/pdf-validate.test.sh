@@ -254,7 +254,9 @@ assert_line '^ERROR 21:[0-9]+ bfo\.barcode-codetype .*deutchepostmatrix.*deutsch
 assert_line '^ERROR 22:[0-9]+ bfo\.barcode-codetype qrcode needs a width or a height' "a qrcode with neither width nor height is an error"
 assert_line '^ERROR 23:[0-9]+ bfo\.barcode-codetype qrcode needs a width or a height' "a qrcode whose width and height are both 0 is an error"
 assert_line '^ERROR 24:[0-9]+ bfo\.barcode-codetype deutschepostmatrix fails the render with a width' "deutschepostmatrix with a width fails the render"
-assert_eq "$(rule_count bfo.barcode-codetype)" 4 "a qrcode with one size, and a deutschepostmatrix with only a height, are not reported"
+assert_line '^ERROR 25:[0-9]+ bfo\.barcode-codetype qrcode needs a width or a height' "zero written as .0 or 0PT is still zero"
+assert_line '^ERROR 26:[0-9]+ bfo\.barcode-codetype qrcode needs a width or a height' "zero written as +0 or -0.00in is still zero"
+assert_eq "$(rule_count bfo.barcode-codetype)" 6 "a qrcode with one size, and a deutschepostmatrix with only a height, are not reported"
 assert_eq "$(rule_count bfo.barcode-value)" 13 "each bad barcode value is reported once"
 run_validator "$fixtures/barcode-values-ok.xml"
 assert_contains "$output" "0 errors, 0 warnings" "values NetSuite rendered, postnet, code128 and FreeMarker values are not reported"
@@ -349,6 +351,8 @@ cat > "$tmp/graph-values.xml" <<'XML'
 <body size="Letter">
 <piegraph width="120" height="120" display-key="true" display-percentage="true" xrotation="30" pie-height="12" font-size="7pt"><gdata name="A" value="1" /></piegraph>
 <bargraph width="300" height="150" display-barvalues="true" xaxis-rotation="90"><gdata name="B" value="2" /></bargraph>
+<bargraph width="300" height="150" display-barvalues="
+	TRUE "><gdata name="B" value="2" /></bargraph>
 <piegraph width="120" height="120" display-key="flat-outer" display-percentage="with-key" yrotation="30" pie-height="40" key-font-size="9"><gdata name="A" value="1" /></piegraph>
 <bargraph width="300" height="150" display-barvalues="top" xaxis-rotate="90" xaxis-label="Kind" display-key="${keyPlacement}"><gdata name="B" value="2" /></bargraph>
 <piegraph width="120" height="120" display-key="<#if wide>boxed-right<#else>none</#if>" display-percentage="<#if wide>inline</#if>"><gdata name="A" value="1" /></piegraph>
@@ -364,7 +368,8 @@ assert_line '^WARN 8:[0-9]+ bfo\.attribute-value <piegraph display-percentage="t
 assert_line '^WARN 9:[0-9]+ bfo\.attribute-value <bargraph display-barvalues="true">.*top.*middle.*insidetop' "display-barvalues takes top, middle or insidetop"
 assert_line '^WARN 8:[0-9]+ bfo\.attribute <piegraph font-size> is unsupported in BFO \(ignored\)' "font-size on a graph is ignored"
 assert_line '^WARN 9:[0-9]+ bfo\.attribute <bargraph xaxis-rotation> is unsupported in BFO \(ignored\)' "xaxis-rotation is ignored (the attribute that works is xaxis-rotate)"
-assert_eq "$(printf '%s\n' "$output" | grep -c '^WARN ')" 5 "xrotation, pie-height, valid values, values FreeMarker computes (an interpolation or a directive) and the other graph types are not reported"
+assert_line '^WARN 1[01]:[0-9]+ bfo\.attribute-value <bargraph display-barvalues="TRUE">' "a literal value split across lines is still checked, and shown trimmed"
+assert_eq "$(printf '%s\n' "$output" | grep -c '^WARN ')" 6 "xrotation, pie-height, valid values, values FreeMarker computes (an interpolation or a directive) and the other graph types are not reported"
 
 cat > "$tmp/probed-elements.xml" <<'XML'
 <?xml version="1.0"?>

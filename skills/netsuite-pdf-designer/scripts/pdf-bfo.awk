@@ -211,8 +211,10 @@ function report_tag_text(text, offset, name,   hint) {
 }
 # Sandbox probes (2026-12-15): on a graph these attributes take keywords, and any other value ("true") draws nothing.
 function check_keyword_value(name, attribute_name, value, offset) {
-  # A value FreeMarker computes (x's for ${…}, spaces for a directive) is only known at render time.
-  if (name !~ /graph$/ || value ~ /xxx|    |[\t\r\n]/ || index(" " keywordValues[attribute_name] " ", " " tolower(value) " ")) return
+  # A value FreeMarker computes (x's for ${…}, a run of spaces for a directive) is only known at render time.
+  if (name !~ /graph$/ || value ~ /xxx|    /) return
+  value = trim(value)
+  if (index(" " keywordValues[attribute_name] " ", " " tolower(value) " ")) return
   report("WARN", offset, "bfo.attribute-value", "<" name " " attribute_name "=\"" value "\"> draws nothing: " attribute_name " takes " keywordText[attribute_name])
 }
 # Sandbox probes (2026-12-15). NetSuite refuses the misspelling and an unsized qrcode with a clear parse error; one of
@@ -227,7 +229,7 @@ function check_barcode_type(code_type, width, height, offset) {
     report("ERROR", offset, "bfo.barcode-codetype", "deutschepostmatrix fails the render with a width (UNEXPECTED_ERROR); size it with height alone, or leave both out")
 }
 # A blanked FreeMarker value (x's or spaces) may be any size at render time.
-function is_size(value) { return value != "" && value !~ /^[ \t]*0+(\.0+)?[a-z%]*[ \t]*$/ }
+function is_size(value) { return value != "" && !(value ~ /^[ \t]*[-+]?([0-9]+\.?[0-9]*|\.[0-9]+)[a-zA-Z%]*[ \t]*$/ && value + 0 == 0) }
 # Sandbox probes (2026-12-15): each value reported here failed the render with UNEXPECTED_ERROR. A 13th upca digit, a
 # 14th ean13 digit and a 9th ean8 digit rendered (as an add-on code), and postnet took letters.
 function check_barcode_value(code_type, value, offset,   minimum, problem, check_digit, shown) {
