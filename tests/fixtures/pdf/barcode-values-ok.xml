@@ -28,5 +28,9 @@
 <p><barcode codetype="deutschepostmatrix" showtext="true" value="HELLO" /></p>
 <p><barcode codetype="qrcode" showtext="false" width="80" height="80" value="HELLO" /></p>
 <p><barcode codetype="datamatrix" value="HELLO" /></p>
+<p><barcode codetype="qrcode" showtext="false" width="80" value="HELLO" /></p>
+<p><barcode codetype="qrcode" showtext="false" height="80" width="0" value="HELLO" /></p>
+<p><barcode codetype="qrcode" showtext="false" width="${codeSize}" value="HELLO" /></p>
+<p><barcode codetype="deutschepostmatrix" showtext="true" height="40" value="HELLO" /></p>
 </body>
 </pdf>

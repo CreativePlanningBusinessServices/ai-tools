@@ -544,7 +544,7 @@
     "script": {
       "status": "unsupported",
       "attributes": {},
-      "note": "In <head> it rendered with no visible effect; in <body> it failed the render (UNEXPECTED_ERROR).",
+      "note": "In <head> it rendered with no visible effect; anywhere in <body>, a table cell included, it failed the render (UNEXPECTED_ERROR), which the validator reports as an error.",
       "source": "netsuite-probe-2026-12-verify",
       "effect": "ignored"
     },
@@ -4064,7 +4064,7 @@
         "whitespace": "supported",
         "width": "supported"
       },
-      "note": "codetype and value are required (a clear parse error otherwise); showtext defaults to true. height and width are required for qrcode and size aztec, datamatrix, maxicode and pdf417; linear codes size from bar-width (1 is the default, 0.6 drew narrower). Rendered in Sandbox 2 (2026-12-15): aztec, codabar, code25, code25checksum, code25deutschenpost, code39, code39checksum, code128, databar, datamatrix, deutschepostmatrix, ean8, ean13, upca, intelligentmail, maxicode, pdf417, postnet, qrcode and rm4scc. NetSuite's help spells one deutchepostmatrix, which is refused (\"Illegal <barcode> codetype attribute\"); deutschepostmatrix renders without width and height and fails with them. Values that fail the render (UNEXPECTED_ERROR): see references/bfo.md.",
+      "note": "codetype and value are required (a clear parse error otherwise); showtext defaults to true. a qrcode needs a width or a height above 0 (one is enough), and they size aztec, datamatrix, maxicode and pdf417; linear codes size from bar-width (1 is the default, 0.6 drew narrower). Rendered in Sandbox 2 (2026-12-15): aztec, codabar, code25, code25checksum, code25deutschenpost, code39, code39checksum, code128, databar, datamatrix, deutschepostmatrix, ean8, ean13, upca, intelligentmail, maxicode, pdf417, postnet, qrcode and rm4scc. NetSuite's help spells one deutchepostmatrix, which is refused (\"Illegal <barcode> codetype attribute\"); deutschepostmatrix renders with a height or with neither size and fails whenever it has a width. Values that fail the render (UNEXPECTED_ERROR): see references/bfo.md.",
       "source": "netsuite-probe-2026-12-verify"
     },
     "pagenumber": {

@@ -71,6 +71,7 @@ function check_value(property, value, offset, inline,   keyword, known, effect, 
     unit = substr(tokens[i], RLENGTH + 1)
     if (unit !~ /^([a-z]+|%)$/) continue
     if (!(unit in unitStatus)) report("WARN", offset, "bfo.unit", tokens[i] ": unit " unit " is not in the BFO data (unknown); use pt, mm, in, em, % or px")
+    else if (unit in unitDrawnAsPoints) report("WARN", offset, "bfo.unit", tokens[i] ": unit " unit " is read as points, not as a share of the page (it draws " (tokens[i] + 0) "pt); use pt or %")
     else if (unitStatus[unit] != "supported") report("WARN", offset, "bfo.unit", tokens[i] ": unit " unit " is " unitStatus[unit] " in BFO" (unitStatus[unit] == "unsupported" ? " (ignored)" : "") "; use em, pt or px")
   }
 }
@@ -109,7 +110,7 @@ function check_stylesheet(text,   comment, start, match_at, ch, prelude, at_rule
     start += closing_brace
   }
 }
-function process_tag(   name, name_length, junk_at, self_closing, depth, status, check_attributes, scan, scan_base, attribute_start, attribute_length, attribute, equals, attribute_name, quote_at, attribute_value, value_offset, attribute_status, barcode_type_offset, barcode_sized, barcode_type, barcode_value, barcode_value_offset) {
+function process_tag(   name, name_length, junk_at, self_closing, depth, status, check_attributes, scan, scan_base, attribute_start, attribute_length, attribute, equals, attribute_name, quote_at, attribute_value, value_offset, attribute_status, barcode_type_offset, barcode_width, barcode_height, barcode_type, barcode_value, barcode_value_offset) {
   chunkText = tagText; chunkLine = tagLine; chunkCol = tagCol
   if (tagText ~ /^<\?xml[ \t\r\n]/) { if ((tagLine == 1 && tagCol == 1) || tagLine == declarationAfterFreemarker) sawDeclaration = 1; return }
   if (tagText ~ /^<!DOCTYPE/) {
@@ -155,6 +156,9 @@ function process_tag(   name, name_length, junk_at, self_closing, depth, status,
   if (status == "unknown" || status == "unverified") {
     if (!(name in elementReported)) report("WARN", 1, "bfo.element", "<" name "> is " (status == "unknown" ? "not in the BFO data (unknown)" : "unverified in BFO") "; it may be dropped")
     elementReported[name] = 1
+  } else if (name == "script" && in_body()) {
+    # Sandbox probe (2026-12-15): ignored in <head>, but anywhere in <body> (a cell included) it fails the render.
+    report("ERROR", 1, "bfo.element", "<script> inside <body> fails the render (UNEXPECTED_ERROR); remove it")
   } else if (status != "supported" && (elementEffect[name] == "breaks" || !(name in elementReported))) {
     report(severity_of(elementEffect[name]), 1, "bfo.element", "<" name "> is " status " in BFO (" elementEffect[name] ")")
     elementReported[name] = 1
@@ -177,7 +181,8 @@ function process_tag(   name, name_length, junk_at, self_closing, depth, status,
     if (name == "link" && attribute_name == "type" && attribute_value == "font") hasFontLink = 1
     if (name == "barcode" && attribute_name == "codetype") { barcode_type = tolower(attribute_value); barcode_type_offset = value_offset }
     if (name == "barcode" && attribute_name == "value") { barcode_value = attribute_value; barcode_value_offset = value_offset }
-    if (name == "barcode" && (attribute_name == "width" || attribute_name == "height")) barcode_sized++
+    if (name == "barcode" && attribute_name == "width") barcode_width = attribute_value
+    if (name == "barcode" && attribute_name == "height") barcode_height = attribute_value
     if (attribute_name in keywordValues) check_keyword_value(name, attribute_name, attribute_value, value_offset)
     if (attribute_name == "style") check_declarations(attribute_value, value_offset, 1)
     else if (attribute_name in cssStatus || (name == "img" && attribute_name == "src")) check_value(attribute_name, attribute_value, attribute_offset, 1)
@@ -185,10 +190,14 @@ function process_tag(   name, name_length, junk_at, self_closing, depth, status,
   }
   sub(/\/?[ \t\r\n]*>$/, "", scan); check_tag_gap(scan, scan_base + 1, name)
   if (barcode_value_offset) check_barcode_value(barcode_type, barcode_value, barcode_value_offset)
-  if (barcode_type_offset) check_barcode_type(barcode_type, barcode_sized, barcode_type_offset)
+  if (barcode_type_offset) check_barcode_type(barcode_type, barcode_width, barcode_height, barcode_type_offset)
   if (self_closing) return
   stack[++stackSize] = name; divTextReported[stackSize] = 0
   if (name == "style") { inStyle = 1; styleText = ""; locate(length(tagText) + 1); styleLine = foundLine; styleCol = foundCol }
+}
+function in_body(   level) {
+  for (level = stackSize; level > 0; level--) if (stack[level] == "body") return 1
+  return 0
 }
 # Text between a tag's attributes (a {TOKEN} placeholder) is not XML. Spans of x's are ${…} the FreeMarker pass blanked.
 function check_tag_gap(text, offset, name) {
@@ -202,16 +211,23 @@ function report_tag_text(text, offset, name,   hint) {
 }
 # Sandbox probes (2026-12-15): on a graph these attributes take keywords, and any other value ("true") draws nothing.
 function check_keyword_value(name, attribute_name, value, offset) {
-  if (name !~ /graph$/ || value ~ /xxx/ || index(" " keywordValues[attribute_name] " ", " " tolower(value) " ")) return
+  # A value FreeMarker computes (x's for ${…}, spaces for a directive) is only known at render time.
+  if (name !~ /graph$/ || value ~ /xxx|    |[\t\r\n]/ || index(" " keywordValues[attribute_name] " ", " " tolower(value) " ")) return
   report("WARN", offset, "bfo.attribute-value", "<" name " " attribute_name "=\"" value "\"> draws nothing: " attribute_name " takes " keywordText[attribute_name])
 }
-# Sandbox probes (2026-12-15): NetSuite refuses both with a clear parse error.
-function check_barcode_type(code_type, sized, offset) {
+# Sandbox probes (2026-12-15). NetSuite refuses the misspelling and an unsized qrcode with a clear parse error; one of
+# width and height is enough for a qrcode, even beside a 0. deutschepostmatrix drew with a height or with neither, and
+# failed (UNEXPECTED_ERROR) whenever it had a width.
+function check_barcode_type(code_type, width, height, offset) {
   if (code_type == "deutchepostmatrix")
     report("ERROR", offset, "bfo.barcode-codetype", "codetype deutchepostmatrix is refused (\"Illegal <barcode> codetype attribute\"): NetSuite's help misspells it, write deutschepostmatrix")
-  else if (code_type == "qrcode" && sized < 2)
-    report("ERROR", offset, "bfo.barcode-codetype", "qrcode needs width and height (\"Missing or zero width/height attribute for QRCode\")")
+  else if (code_type == "qrcode" && !is_size(width) && !is_size(height))
+    report("ERROR", offset, "bfo.barcode-codetype", "qrcode needs a width or a height above 0 (\"Missing or zero width/height attribute for QRCode\")")
+  else if (code_type == "deutschepostmatrix" && width != "")
+    report("ERROR", offset, "bfo.barcode-codetype", "deutschepostmatrix fails the render with a width (UNEXPECTED_ERROR); size it with height alone, or leave both out")
 }
+# A blanked FreeMarker value (x's or spaces) may be any size at render time.
+function is_size(value) { return value != "" && value !~ /^[ \t]*0+(\.0+)?[a-z%]*[ \t]*$/ }
 # Sandbox probes (2026-12-15): each value reported here failed the render with UNEXPECTED_ERROR. A 13th upca digit, a
 # 14th ean13 digit and a 9th ean8 digit rendered (as an add-on code), and postnet took letters.
 function check_barcode_value(code_type, value, offset,   minimum, problem, check_digit, shown) {
@@ -271,6 +287,7 @@ BEGIN {
   barcodeDigits["ean8"] = 7; barcodeAccepts["ean8"] = "7 digits, or 8 with a correct check digit"
   barcodeDigits["code25"] = 0; barcodeAccepts["code25"] = "digits only"
   dropsStyleBlock["@media"] = dropsStyleBlock["@import"] = dropsStyleBlock["@page"] = 1
+  unitDrawnAsPoints["vh"] = unitDrawnAsPoints["vw"] = 1
   keywordValues["display-barvalues"] = "none top middle insidetop"; keywordText["display-barvalues"] = "top, middle or insidetop (none is the default)"
   keywordValues["display-percentage"] = "none inline with-key"; keywordText["display-percentage"] = "inline or with-key (none is the default)"
   keywordValues["display-key"] = "none boxed-bottom boxed-right boxed-top boxed-left flat-outer rotated-outer flat-inner-flat-outer flat-inner-rotated-outer rotated-inner-rotated-outer rotated-inner-flat-outer"

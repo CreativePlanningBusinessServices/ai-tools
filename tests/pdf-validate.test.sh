@@ -251,7 +251,10 @@ assert_line '^ERROR 18:[0-9]+ bfo\.barcode-value upca .*check digit \(it should 
 assert_line '^ERROR 19:[0-9]+ bfo\.barcode-value codabar .*start and end' "a codabar value with no start and stop letter is an error"
 assert_line '^ERROR 20:[0-9]+ bfo\.barcode-value codabar .*start and end' "lower-case codabar start and stop letters are an error"
 assert_line '^ERROR 21:[0-9]+ bfo\.barcode-codetype .*deutchepostmatrix.*deutschepostmatrix' "the code type NetSuite's help misspells is an error naming the spelling that renders"
-assert_line '^ERROR 22:[0-9]+ bfo\.barcode-codetype qrcode needs width and height' "a qrcode with no width or height is an error"
+assert_line '^ERROR 22:[0-9]+ bfo\.barcode-codetype qrcode needs a width or a height' "a qrcode with neither width nor height is an error"
+assert_line '^ERROR 23:[0-9]+ bfo\.barcode-codetype qrcode needs a width or a height' "a qrcode whose width and height are both 0 is an error"
+assert_line '^ERROR 24:[0-9]+ bfo\.barcode-codetype deutschepostmatrix fails the render with a width' "deutschepostmatrix with a width fails the render"
+assert_eq "$(rule_count bfo.barcode-codetype)" 4 "a qrcode with one size, and a deutschepostmatrix with only a height, are not reported"
 assert_eq "$(rule_count bfo.barcode-value)" 13 "each bad barcode value is reported once"
 run_validator "$fixtures/barcode-values-ok.xml"
 assert_contains "$output" "0 errors, 0 warnings" "values NetSuite rendered, postnet, code128 and FreeMarker values are not reported"
@@ -348,6 +351,7 @@ cat > "$tmp/graph-values.xml" <<'XML'
 <bargraph width="300" height="150" display-barvalues="true" xaxis-rotation="90"><gdata name="B" value="2" /></bargraph>
 <piegraph width="120" height="120" display-key="flat-outer" display-percentage="with-key" yrotation="30" pie-height="40" key-font-size="9"><gdata name="A" value="1" /></piegraph>
 <bargraph width="300" height="150" display-barvalues="top" xaxis-rotate="90" xaxis-label="Kind" display-key="${keyPlacement}"><gdata name="B" value="2" /></bargraph>
+<piegraph width="120" height="120" display-key="<#if wide>boxed-right<#else>none</#if>" display-percentage="<#if wide>inline</#if>"><gdata name="A" value="1" /></piegraph>
 <multibargraph width="300" height="150" yaxis-formatter="currency()"><gdata name="2025" name2="Q1" value="2" /></multibargraph>
 <linegraph width="300" height="150" line-thickness="2"><datacurve name="A" color="#cc0000" marker="circle"><sample x="1" y="2" /></datacurve></linegraph>
 </body>
@@ -360,7 +364,7 @@ assert_line '^WARN 8:[0-9]+ bfo\.attribute-value <piegraph display-percentage="t
 assert_line '^WARN 9:[0-9]+ bfo\.attribute-value <bargraph display-barvalues="true">.*top.*middle.*insidetop' "display-barvalues takes top, middle or insidetop"
 assert_line '^WARN 8:[0-9]+ bfo\.attribute <piegraph font-size> is unsupported in BFO \(ignored\)' "font-size on a graph is ignored"
 assert_line '^WARN 9:[0-9]+ bfo\.attribute <bargraph xaxis-rotation> is unsupported in BFO \(ignored\)' "xaxis-rotation is ignored (the attribute that works is xaxis-rotate)"
-assert_eq "$(printf '%s\n' "$output" | grep -c '^WARN ')" 5 "xrotation, pie-height, valid values, a FreeMarker value and the other graph types are not reported"
+assert_eq "$(printf '%s\n' "$output" | grep -c '^WARN ')" 5 "xrotation, pie-height, valid values, values FreeMarker computes (an interpolation or a directive) and the other graph types are not reported"
 
 cat > "$tmp/probed-elements.xml" <<'XML'
 <?xml version="1.0"?>
@@ -374,7 +378,7 @@ cat > "$tmp/probed-elements.xml" <<'XML'
     </style>
 </head>
 <body size="Letter">
-<table><caption>Totals</caption><tr><td><p>x</p></td></tr></table>
+<table><caption>Totals</caption><tr><td><script>var total = 1;</script><p>x</p></td></tr></table>
 <select name="s"><option value="1">One</option></select>
 <p>${record.memo?wrap(40)} ${record.memo?trim}</p>
 <input type="checkbox" name="c" checked="true" />
@@ -394,7 +398,9 @@ assert_line '^ERROR 13:[0-9]+ bfo\.element <option> is unsupported in BFO \(brea
 assert_line '^ERROR 14:[0-9]+ freemarker\.builtin \?wrap is not a FreeMarker' "?wrap is in the manual's index but NetSuite's FreeMarker rejects it"
 assert_line '^WARN 12:[0-9]+ bfo\.element <caption> is unsupported in BFO \(ignored\)' "<caption> is dropped with its text"
 assert_line '^WARN 8:[0-9]+ bfo\.css @media: NetSuite drops every rule in this <style> block' "an at-rule costs the whole <style> block, not just itself"
-assert_line '^WARN 7:[0-9]+ bfo\.unit 50vw: unit vw is unsupported' "vw is not a share of the page"
+assert_line '^WARN 7:[0-9]+ bfo\.unit 50vw: unit vw is read as points' "vw is not a share of the page, and the warning says what it draws as"
+assert_not_contains "$output" "vw is unsupported in BFO (ignored)" "vw is not called ignored: it does draw"
+assert_line '^ERROR 12:[0-9]+ bfo\.element <script> inside <body> fails the render' "a <script> in the body fails the render, so it blocks a save"
 assert_not_contains "$output" "2cm" "cm is a unit BFO draws"
 assert_not_contains "$output" "min-height" "min-height works"
 assert_not_contains "$output" "pre-wrap" "white-space:pre-wrap works"
