@@ -124,7 +124,7 @@ Versions: BFO's reference is for 1.1.x; NetSuite's help lists BFO 1.2.10 (https:
 All rendered in Sandbox 2 [probe]; syntax from [bfo-tags]. They are block elements: put each in its own cell or block. The example uses only attributes whose effect a render showed.
 
 ```xml
-<piegraph width="105" height="105" display-key="true">
+<piegraph width="105" height="105">   <!-- the boxed key below the pie is the default -->
   <gdata name="Project" value="27.25" color="#165D7D" extend="6"/>   <!-- extend pulls the slice out -->
   <gdata name="Case time" value="5.25" color="#739BB1"/>
 </piegraph>
@@ -140,7 +140,7 @@ All rendered in Sandbox 2 [probe]; syntax from [bfo-tags]. They are block elemen
 ```
 
 - `width` and `height` are required on graphs; `gdata` needs `name` and `value`. Build the `gdata` rows with `<#list>`; write `value` with `?c`.
-- **Attributes that render without error but showed no effect** [probe]: `display-barvalues="true"` drew no values on the bars (two renders), so put the value in the `gdata name` instead; `display-percentage="true"` drew no percentages on the pie; `xrotation` with `pie-height` didn't tilt the pie; `keybox-border-color` left the key border dark. Whether `font-size` changes a graph's text was not checked. The validator marks all of these unverified.
+- **Attributes that render without error but showed no effect** [probe]: a pie draws its boxed key whether or not it has `display-key="true"`, so that attribute has no isolated effect; `display-barvalues="true"` drew no values on the bars (two renders), so put the value in the `gdata name` instead; `display-percentage="true"` drew no percentages on the pie; `xrotation` with `pie-height` didn't tilt the pie; `keybox-border-color` left the key border dark. Whether `font-size` changes a graph's text was not checked. The validator marks all of these unverified.
 - The key and axis labels use BFO's default sans font, not the linked NotoSans, and the pie key has a dark border. Slices and shapes get a dark outline.
 - Shapes don't overlap: two `<circle>`s in one `div` stack one under the other, so a donut can't be made from a pale circle over a coloured one.
 - `<svg>` is not a BFO element and draws nothing [probe].

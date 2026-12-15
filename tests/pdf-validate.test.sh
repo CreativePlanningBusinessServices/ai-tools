@@ -334,14 +334,14 @@ cat > "$tmp/graph-unverified.xml" <<'XML'
     <link name="NotoSans" type="font" subtype="truetype" src="${nsfont.NotoSans_Regular}" bytes="2" />
 </head>
 <body size="Letter">
-<piegraph width="120" height="120" display-percentage="true" xrotation="30" pie-height="12" font-size="7pt"><gdata name="A" value="1" /></piegraph>
+<piegraph width="120" height="120" display-key="true" display-percentage="true" xrotation="30" pie-height="12" font-size="7pt"><gdata name="A" value="1" /></piegraph>
 <bargraph width="300" height="150" display-barvalues="true"><gdata name="B" value="2" /></bargraph>
 </body>
 </pdf>
 XML
 run_validator "$tmp/graph-unverified.xml"
 assert_eq "$status" 0 "graph attributes that showed no effect are warnings, not errors"
-for attribute in "piegraph display-percentage" "piegraph xrotation" "piegraph pie-height" "piegraph font-size" "bargraph display-barvalues"; do
+for attribute in "piegraph display-key" "piegraph display-percentage" "piegraph xrotation" "piegraph pie-height" "piegraph font-size" "bargraph display-barvalues"; do
   assert_line "^WARN [0-9]+:[0-9]+ bfo\\.attribute <$attribute> is unverified" "<$attribute> has no effect seen in a render, so it is unverified"
 done
 

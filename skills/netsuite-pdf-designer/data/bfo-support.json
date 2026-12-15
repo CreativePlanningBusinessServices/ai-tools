@@ -4161,7 +4161,7 @@
       "attributes": {
         "width": "supported",
         "height": "supported",
-        "display-key": "supported",
+        "display-key": "unverified",
         "display-percentage": "unverified",
         "xrotation": "unverified",
         "pie-height": "unverified",
@@ -4179,7 +4179,7 @@
         "yrotation": "unverified",
         "zrotation": "unverified"
       },
-      "note": "Rendered in Sandbox 2 (2026-12-15): a pie with brand colours per <gdata color> and a key (display-key). width and height are required. Rendered without error but showed no effect: display-percentage drew no percentages; xrotation with pie-height did not tilt the pie; keybox-border-color left the key border dark; whether font-size changes the key text was not checked. The key draws in BFO default font.",
+      "note": "Rendered in Sandbox 2 (2026-12-15): a pie with brand colours per <gdata color> and a boxed key. width and height are required. The key drew with and without display-key=\"true\" (a probe without the attribute still had one), so the key is the default and display-key has no isolated effect; its documented values were not read. Rendered without error but showed no effect: display-percentage drew no percentages; xrotation with pie-height did not tilt the pie; keybox-border-color left the key border dark; whether font-size changes the key text was not checked. The key draws in BFO default font.",
       "source": "netsuite-probe-2026-12"
     },
     "sample": {

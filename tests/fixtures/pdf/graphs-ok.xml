@@ -9,7 +9,7 @@
     </style>
 </head>
 <body size="Letter">
-<piegraph width="120" height="120" display-key="true">
+<piegraph width="120" height="120">
     <gdata name="Project" value="27.25" color="#165D7D" extend="6" />
     <gdata name="Case time" value="5.25" color="#739BB1" />
 </piegraph>
