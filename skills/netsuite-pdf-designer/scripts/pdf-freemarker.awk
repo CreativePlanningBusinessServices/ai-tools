@@ -160,11 +160,12 @@ function check_string_literal(   following, builtin_name, problem, shown, messag
   }
   shown = literalText; gsub(/[\t\r\n]+/, " ", shown); if (length(shown) > 40) shown = substr(shown, 1, 37) "..."
   message = "string literal \"" shown "\" " problem
-  # <#assign name = "literal"> on its own: whether it prints, and how, is decided where name is used.
-  if (mode == "directive" && kind == "#" && following ~ /^\/?>/ \
-      && match(literalPreceding, /^[a-z]+[ \t\r\n]+[a-zA-Z_][a-zA-Z0-9_]*[ \t\r\n]*=$/)) {
+  # A literal that is the whole value of an assignment (<#assign name = "literal">, or one of several in the tag):
+  # whether it prints, and how, is decided where name is used.
+  if (mode == "directive" && kind == "#" && following ~ /^(\/?>|,|[a-zA-Z_][a-zA-Z0-9_]*[ \t\r\n]*=[^=])/ \
+      && match(literalPreceding, /(^[a-z]+[ \t\r\n]+|[, \t\r\n])[a-zA-Z_][a-zA-Z0-9_]*[ \t\r\n]*=$/)) {
     pendingCount++; pendingName[pendingCount] = literalPreceding
-    sub(/^[a-z]+[ \t\r\n]+/, "", pendingName[pendingCount]); sub(/[ \t\r\n]*=$/, "", pendingName[pendingCount])
+    sub(/[ \t\r\n]*=$/, "", pendingName[pendingCount]); sub(/^.*[^a-zA-Z0-9_]/, "", pendingName[pendingCount])
     pendingLine[pendingCount] = literalLine; pendingCol[pendingCount] = literalCol
     pendingSeverity[pendingCount] = markupSeverity; pendingMessage[pendingCount] = message
     return
@@ -214,13 +215,15 @@ function note_printing_directive(text) {
   else if (!sub(/^(assign|global|local)[ \t\r\n]+[a-zA-Z_][a-zA-Z0-9_]*[ \t\r\n]*=/, "", text)) return
   note_printed_variables(text)
 }
+# A name an enclosing loop or macro binds is that binding, not the assigned variable of the same name, and a name
+# right before a single = is the target of an assignment or the name of a macro argument, not a value.
 function note_printed_variables(text,   rest, name, before) {
   gsub(/"([^"\\]|\\.)*"|'([^'\\]|\\.)*'/, "", text)
   rest = text
   while (match(rest, /[a-zA-Z_][a-zA-Z0-9_]*/)) {
     before = RSTART > 1 ? substr(rest, RSTART - 1, 1) : ""
     name = substr(rest, RSTART, RLENGTH); rest = substr(rest, RSTART + RLENGTH)
-    if (before == "." || before == "?") continue
+    if (before == "." || before == "?" || rest ~ /^[ \t\r\n]*=([^=]|$)/ || name_bound(name)) continue
     if (!escapes_markup(rest)) printedBare[name] = 1
   }
 }

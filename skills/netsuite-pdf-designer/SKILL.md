@@ -514,7 +514,8 @@ Restore = step 6 with the backup's contents as the draft:
    For previewable print types (transactions, statements), save only a draft whose most recent
    draft render succeeded. Never save after an `{error}` render without telling the user and
    getting their yes. `sdf-template.sh` enforces this with a render receipt: `mark-rendered`
-   records the draft only when its render response has a `pdf` and no `error`, and `deploy`
+   records the draft only when its render response is a draft render (`mode: draft`) with a `pdf`
+   and no `error`, and `deploy`
    refuses a staged source that isn't byte for byte that draft.
    - **SuiteCloud auth id** for that account: `suitecloud account:manageauth --list`, then
      `suitecloud account:manageauth --info <authid>` on each listed id; its Account ID must equal

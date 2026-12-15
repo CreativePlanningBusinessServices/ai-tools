@@ -133,6 +133,9 @@ command_mark_rendered() {
     || refuse "the draft render failed, so no receipt was written: $(jq -r '.error | tostring' "$response_file")"
   jq -e '(.pdf | type) == "string" and (.pdf | length) > 0' "$response_file" >/dev/null \
     || refuse "the render response has no pdf; no receipt was written"
+  # A saved, native or raw render succeeds on other markup than this draft.
+  jq -e '.mode == "draft"' "$response_file" >/dev/null \
+    || refuse "the response is $(jq -r 'if (.mode | type) == "string" then "a \(.mode) render" else "not a draft render" end' "$response_file"), not a render of this draft (send the draft as source); no receipt was written"
 
   draft_hash="$(file_sha256 "$draft_file")" && [ -n "$draft_hash" ] || refuse "could not hash $draft_file"
   mkdir -p "$project_dir/$receipts_folder" || exit 1

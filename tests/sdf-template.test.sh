@@ -191,7 +191,11 @@ cp "$tmp/draft.xml" "$staged_source"
 
 # render receipt: deploy wants proof that this exact draft rendered
 receipt="$project/.rendered/custtmpl_cp_x.sha256"
-printf '%s\n' '{"pdf": "JVBERi0xLjQ=", "xml": "<pdf/>", "notes": []}' > "$tmp/render-ok.json"
+printf '%s\n' '{"mode": "draft", "pdf": "JVBERi0xLjQ=", "xml": "<pdf/>", "notes": []}' > "$tmp/render-ok.json"
+for other_mode in saved native raw; do
+  printf '{"mode": "%s", "pdf": "JVBERi0xLjQ=", "xml": "<pdf/>"}\n' "$other_mode" > "$tmp/render-$other_mode.json"
+done
+printf '%s\n' '{"pdf": "JVBERi0xLjQ=", "xml": "<pdf/>"}' > "$tmp/render-no-mode.json"
 printf '%s\n' '{"error": "UNEXPECTED_ERROR: the template failed to render"}' > "$tmp/render-error.json"
 printf '%s\n' '{"pdf": "JVBERi0xLjQ=", "error": "something went wrong"}' > "$tmp/render-pdf-and-error.json"
 printf '%s\n' '{"xml": "<pdf/>"}' > "$tmp/render-no-pdf.json"
@@ -206,13 +210,16 @@ assert_contains "$output" "mark-rendered" "deploy without a receipt points to ma
 assert_contains "$output" "--unrendered" "deploy without a receipt names the override and when it applies"
 assert_eq "$(deploy_log_count)" 0 "a missing receipt never calls project:deploy"
 
-for bad_response in render-error render-pdf-and-error render-no-pdf render-empty-pdf render-null render-not-json render-missing; do
+for bad_response in render-error render-pdf-and-error render-no-pdf render-empty-pdf render-null render-not-json render-missing \
+    render-saved render-native render-raw render-no-mode; do
   run_helper mark-rendered "$project" custtmpl_cp_x "$tmp/draft.xml" "$tmp/$bad_response.json"
   assert_eq "$status" 1 "mark-rendered refuses $bad_response.json"
   [ ! -e "$receipt" ] && pass "mark-rendered writes no receipt for $bad_response.json" || fail "mark-rendered writes no receipt for $bad_response.json"
 done
 run_helper mark-rendered "$project" custtmpl_cp_x "$tmp/draft.xml" "$tmp/render-error.json"
 assert_contains "$output" "UNEXPECTED_ERROR: the template failed to render" "mark-rendered repeats the render error"
+run_helper mark-rendered "$project" custtmpl_cp_x "$tmp/draft.xml" "$tmp/render-saved.json"
+assert_contains "$output" "a saved render" "mark-rendered says a saved render is not a render of the draft"
 run_helper mark-rendered "$project" custtmpl_cp_x "$tmp/no-such-draft.xml" "$tmp/render-ok.json"
 assert_eq "$status" 1 "mark-rendered refuses a draft it cannot read"
 run_helper mark-rendered "$project" ../x "$tmp/draft.xml" "$tmp/render-ok.json"

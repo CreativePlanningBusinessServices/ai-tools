@@ -20,5 +20,10 @@
 <#assign safeName = "Fish & Chips"?xml><p>${safeName}</p>
 <#macro labelRow label="A & B"><p>${label?html}</p></#macro>
 <@labelRow label="Parts &amp; Labor" />
+<#assign rowLabel = "Parts & Labor"><p>${rowLabel?html}</p>
+<#list record.item as rowLabel><p>${rowLabel}</p></#list>
+<#macro cell rowLabel><td>${rowLabel}</td></#macro><@cell rowLabel=record.tranid />
+<#assign firstNote = "Q & A", secondNote = "ok"><p>${firstNote?html} ${secondNote}</p>
+<#assign thirdNote = "R & D" fourthNote = "ok" /><p>${thirdNote?xml}</p>
 </body>
 </pdf>
