@@ -249,7 +249,8 @@ rl --method POST --data @"$SP/raw.json"   # raw BFO XML, no data: {"xml": "<?xml
   `adaptations`. Always `"approximate": true`: secondary accounting books aren't shown; a
   foreign-currency transaction shows its base amounts and base currency in both column groups; the
   exchange rate is rounded to two decimals; any other `X@label` prints as the field name X; and
-  `noLinesMessage` ("No GL impact lines") is a guess. `notes` gives the short version. Compared with NetSuite's own print in SB2
+  `noLinesMessage` ("No GL impact lines") is a guess that can't be checked: in four accounts (2026-12-15) every transaction, non-posting ones included, has accounting lines, so NetSuite never
+  prints the message. `notes` gives the short version. Compared with NetSuite's own print in SB2
   (2026-10-26), an invoice and a journal match on header, captions, accounts, memos, subsidiaries,
   amounts and totals.
 - **Bill of materials** (`BOM`), saved (`templateId` / `scriptId`) and draft (`source`), with `record`
@@ -343,13 +344,26 @@ Restore = step 6 with the backup's contents as the draft:
    | a picking ticket / a packing slip | `PICKINGTICKET` / `PACKINGSLIP` | — |
    | a shipping / mailing / item label | `SHIPPINGLABEL` / `MAILINGLABEL` / `ITEMLABEL` | — |
    | a GL impact page / a bill of materials / a price list | `GLIMPACT` / `BOM` / `PRICELIST` | — |
-   | a custom record's printout | `TRANSACTION` (unconfirmed) | none; ask which record type it's for |
+   | a custom record's printout | `CUSTOMRECORD` | none; it belongs to one record type (see below) |
 
    When the request doesn't say ("a label", "a printout"), ask. A copy of an existing template
-   takes that template's type. The custom-record row is unconfirmed: no account has been checked
-   for how its custom-record templates are stored. Before creating one, GET a template the account
-   already uses for that record (or ask how it's printed today, usually by a script), and take its
-   print type. `TRANSACTION` (custom records included), `STATEMENT`, `SEARCH`, `PICKINGTICKET`,
+   takes that template's type.
+
+   **Custom records.** NetSuite stores a custom record's template with print type `CUSTOMRECORD`,
+   tied to one record type (checked 2026-12-15 on a dozen such templates in two accounts): SuiteQL's
+   `advancedpdftemplate.customrecordtype` holds the type's internal id, the SDF object carries
+   `<recordtype>[scriptid=customrecord_…]</recordtype>` with `<trantype>CUSTOM</trantype>`, and the
+   templates read `record`. List them with
+   `SELECT template.id, template.scriptid, recordType.scriptid AS recordtype FROM advancedpdftemplate template JOIN customrecordtype recordType ON recordType.internalid = template.customrecordtype WHERE template.printtype = 'CUSTOMRECORD'`.
+   GET, validate (`--printtype CUSTOMRECORD`) and preview work as for a transaction: render with
+   `record` {type: the record type's script id, id}. `sdf-template.sh create` refuses this print
+   type, because it can't write the `<recordtype>` reference: have the template created in NetSuite
+   for that record type, then edit it. Saving an edit through `stage` and `deploy` has not been tried
+   on one (the scratch project may need the record type as a manifest dependency): tell the user
+   that before the first save, and keep the backup. A template a script prints for a custom record
+   can be of any print type; ask how it's printed today.
+
+   `TRANSACTION`, `CUSTOMRECORD`, `STATEMENT`, `SEARCH`, `PICKINGTICKET`,
    `PACKINGSLIP`, the three label types, `GLIMPACT` and `BOM` can be previewed in this version (step 3);
    `PRICELIST` can't.
 2. **Pick a sample record** of the template's `tranType`. If the user named one, use it. Otherwise
@@ -417,8 +431,11 @@ Restore = step 6 with the backup's contents as the draft:
    ids use `refNumber` 0 (what feeds it is unknown; pass `labels` to show the line). That print
    used NetSuite's basic label layout, so it checks the data, not the template's rendering. Still
    **guesses**: the `Ref #` caption, and for item labels the price format and the base-currency
-   price at the base price level (no item or mailing label print was compared). Say so when you
-   show one. GL impact: saved and draft on rebuilt GL data, captioned `saved (approximate: GL data
+   price at the base price level (no item or mailing label print was compared). They stay guesses
+   because the one NetSuite label print on record came out in its basic layout, not through a
+   template, and checking them needs a label print through an advanced template, which means
+   changing how the account prints labels.
+   Say so when you show one. GL impact: saved and draft on rebuilt GL data, captioned `saved (approximate: GL data
    rebuilt with SuiteQL)` / `draft (approximate: …)`; compare with the native render of the same
    transaction (`native: true`, captioned `native (NetSuite's GL impact print)`), which prints
    NetSuite's own data through the account's preferred GL impact template (or its basic layout), not
@@ -493,12 +510,17 @@ Restore = step 6 with the backup's contents as the draft:
    (`bfo.table`), `position:absolute` or `position:fixed` directly inside `<body>`
    (`bfo.position`), a printed FreeMarker string literal with a bare `&` or a stray `<`
    (`freemarker.string-markup`: write `&amp;` or `&lt;` in the literal), a literal barcode value
-   its code type can't encode (`bfo.barcode-value`), and CSS that breaks the render
+   its code type can't encode (`bfo.barcode-value`), a code type NetSuite refuses or a `qrcode`
+   with no size (`bfo.barcode-codetype`), an element that fails the render (`bfo.element … (breaks)`:
+   `<select>`, `<option>`, `<object>`), a built-in NetSuite's FreeMarker lacks (`?wrap`, `?indent`,
+   `?dedent`, `?lines`), and CSS that breaks the render
    (`bfo.css-value … (breaks)`, or a `gradient()` background: use stepped tints). `WARN` means
    BFO ignores or only partly supports something (`bfo.css`, `bfo.css-value`, `bfo.unit`,
    `bfo.attribute`; a CSS gradient draws nothing, and a text colour in a `*` rule beats the colour
    cells set, so move it to `body`),
-   may drop an element it doesn't know (`bfo.element`: check the PDF), text in a `<div>` won't draw
+   may drop an element it doesn't know or ignores (`bfo.element`: check the PDF; reported once per
+   template), a graph attribute has a value that draws nothing (`bfo.attribute-value`), an at-rule
+   costs its whole `<style>` block (`bfo.css @media: NetSuite drops every rule…`), text in a `<div>` won't draw
    (`netsuite.div-text`), an absolute or fixed position in a `<style>` rule couldn't be checked, or
    `position:fixed` inside a cell or block renders misplaced (`bfo.position`), there is no `<head>`
    (`envelope.head`), non-Latin text needs the nsfont link (`netsuite.nsfont`), CJK text has no
@@ -616,9 +638,19 @@ Restore = step 6 with the backup's contents as the draft:
 - **Table elements nest strictly**: `<tr>` directly inside `<table>`, `<thead>`, `<tbody>` or
   `<tfoot>`, cells directly inside `<tr>`. A stray one fails the render with `UNEXPECTED_ERROR`.
 - **Text directly inside a `<div>` is not drawn.** Wrap it in `<p>`, `<span>` or a table cell.
-- `subsidiary` comes from the RESTlet adding the transaction's subsidiary; whether NetSuite's own
-  print fills it the same way is untested. If a printed PDF shows a blank where the preview didn't,
-  suspect this root.
+- `subsidiary` comes from the RESTlet adding the transaction's subsidiary. NetSuite's own print
+  fills it too: an invoice's native render through its form gave the same header, logo and address
+  from `subsidiary`, as the saved render of that form's template (Sandbox 2, 2026-12-15).
+- **One bad line loses the whole `<style>` block.** An at-rule (`@media`, `@import`, `@page`), an
+  unbalanced brace or a declaration with an empty value (`color: ;`) makes NetSuite drop every
+  rule in that block, with no error: the PDF renders unstyled. Rules in a second `<style>` block
+  still apply. And a rule with `:hover` applies to every element it matches. Details:
+  `references/bfo.md` → Document model.
+- **A bare `>` in an `<#if>` ends the tag**: `<#if a > b>` prints nothing at all. Write `gt`,
+  parentheses or `&gt;` (`references/freemarker.md` → Directives and operators).
+- **Graph attributes take keywords, not `true`**: `display-barvalues="top"`,
+  `display-percentage="inline"`, `display-key="boxed-right"`. `"true"` draws nothing
+  (`references/bfo.md` → Graphs).
 - Images need absolute, publicly reachable URLs with `&` written `&amp;`; File Cabinet images that
   aren't "available without login" go through `<@filecabinet nstype="image" src="…"/>`.
   The merged XML embeds `<@filecabinet>` images as data URIs, so it can be much larger than the
