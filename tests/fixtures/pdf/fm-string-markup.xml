@@ -19,5 +19,6 @@
 <#assign fontUrl = "https://example.com/media.nl?id=1&c=2" /><p>${fontUrl?html} ${fontUrl}</p>
 <#assign firstTerm = "Net & 30", secondTerm = "ok"><p>${firstTerm}</p>
 <#assign shownInLoop = "Fish & Chips"><#list record.item as item><p>${shownInLoop?html} ${shownInLoop}</p></#list>
+<#macro relabelled label><#local label = "Bread & Butter"><p>${label}</p></#macro>
 </body>
 </pdf>
