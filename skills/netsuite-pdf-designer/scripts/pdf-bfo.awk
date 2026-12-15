@@ -33,7 +33,20 @@ function check_property(property, value, offset, inline) {
     if (!(property in hasValues) && cssStatus[property] != "supported")
       report(severity_of(cssEffect[property]), offset, "bfo.css", property " is " cssStatus[property] " in BFO (" cssEffect[property] ")")
   } else if (!(property in knownAttribute)) report("WARN", offset, "bfo.css", property " is not in the BFO data (unknown)")
+  # Sandbox probe: a cell whose text colour comes from td/th/tr CSS drew in the * colour instead.
+  if (property == "color" && ruleSelector == "*")
+    report("WARN", offset, "bfo.css", "color in a * rule beats the colour a td, th or tr rule gives its text (cell text sits in a paragraph that * matches); set the text colour on body")
+  check_gradient(property, value, offset)
   check_value(property, value, offset, inline)
+}
+function check_gradient(property, value, offset) {
+  # Sandbox probes: CSS gradients draw nothing; BFO's gradient() colour works only as a bargraph <gdata color> and fails
+  # the render as a background, in CSS or as an attribute.
+  value = tolower(value)
+  if (value ~ /(linear|radial|conic)-gradient[ \t]*\(/)
+    report("WARN", offset, "bfo.css-value", property ": CSS gradients are ignored by BFO; use solid colours or stepped tints")
+  else if (property == "background-color" && value ~ /(^|[^a-z-])gradient[ \t]*\(/)
+    report("ERROR", offset, "bfo.css-value", "background-color: gradient() fails the render (UNEXPECTED_ERROR); it works only as a bargraph <gdata color>")
 }
 function check_value(property, value, offset, inline,   keyword, known, effect, tokens, count, i, unit) {
   if (property == "background-image" || property == "src") { check_image(value, offset); return }
@@ -90,7 +103,7 @@ function check_stylesheet(text,   comment, start, match_at, ch, prelude, at_rule
       report("WARN", start - 1 - length(prelude) + match(prelude, /[^ \t\r\n]/) - 1, "bfo.css", "selector " pseudo " is not supported by BFO"); break
     }
     closing_brace = index(substr(text, start), "}"); if (!closing_brace) closing_brace = length(text) - start + 2
-    check_declarations(substr(text, start, closing_brace - 1), start, 0)
+    ruleSelector = selector; check_declarations(substr(text, start, closing_brace - 1), start, 0); ruleSelector = ""
     start += closing_brace
   }
 }
@@ -159,6 +172,7 @@ function process_tag(   name, name_length, junk_at, self_closing, depth, status,
     if (name == "barcode" && attribute_name == "value") { barcode_value = attribute_value; barcode_value_offset = value_offset }
     if (attribute_name == "style") check_declarations(attribute_value, value_offset, 1)
     else if (attribute_name in cssStatus || (name == "img" && attribute_name == "src")) check_value(attribute_name, attribute_value, attribute_offset, 1)
+    if (attribute_name == "background-color") check_gradient(attribute_name, attribute_value, value_offset)
   }
   sub(/\/?[ \t\r\n]*>$/, "", scan); check_tag_gap(scan, scan_base + 1, name)
   if (barcode_value_offset) check_barcode_value(barcode_type, barcode_value, barcode_value_offset)

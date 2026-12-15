@@ -20,7 +20,8 @@
     "freemarker-builtins": "https://freemarker.apache.org/docs/ref_builtins_alphaidx.html",
     "freemarker-directives": "https://freemarker.apache.org/docs/ref_directive_alphaidx.html",
     "netsuite-probe-2026-10": "sandbox probe rounds 1 and 2, 2026-10-15/16 (spec section 2); not a public document",
-    "freemarker-deprecated-builtins": "https://freemarker.apache.org/docs/ref_depr_builtin.html"
+    "freemarker-deprecated-builtins": "https://freemarker.apache.org/docs/ref_depr_builtin.html",
+    "netsuite-probe-2026-12": "Sandbox 2 render probes during the PDF designer capability test, 2026-12-15 (raw and draft renders); not a public document"
   },
   "notes": [
     "Status vocabulary: supported = documented by BFO or NetSuite, or confirmed by a sandbox render; partial = works with a stated condition; unsupported = documented as not implemented, or ignored/failing in the sandbox probe; unverified = not pinned to a fetched source or sandbox render (see note).",
@@ -465,9 +466,11 @@
         "onpostsave": "supported",
         "onpreprint": "supported",
         "onpresave": "supported",
-        "pagenumber": "supported"
+        "pagenumber": "supported",
+        "size": "supported",
+        "padding": "supported"
       },
-      "note": "Forces a page break; attributes (size, header, footer, background-macro...) carry to following pages.",
+      "note": "Forces a page break; attributes (size, padding, header, footer, background-macro...) carry to following pages. size=\"Letter-landscape\" and padding on a <pbr> rendered in Sandbox 2 (2026-12-15).",
       "source": "bfo-tags"
     },
     "macrolist": {
@@ -4087,10 +4090,29 @@
       "source": "bfo-tags"
     },
     "bargraph": {
-      "status": "unverified",
-      "attributes": {},
-      "note": "Graph or vector-drawing element listed in the BFO tag reference; its attributes were not catalogued and it was not tested in NetSuite.",
-      "source": "bfo-tags"
+      "status": "supported",
+      "attributes": {
+        "width": "supported",
+        "height": "supported",
+        "display-barvalues": "supported",
+        "yaxis-label": "supported",
+        "xaxis": "unverified",
+        "xaxis-label": "unverified",
+        "xaxis-formatter": "unverified",
+        "xaxis-formatter-density": "unverified",
+        "xaxis-rotation": "unverified",
+        "xaxis-align": "unverified",
+        "xaxis-vertical-align": "unverified",
+        "yaxis": "unverified",
+        "yaxis-formatter": "unverified",
+        "min-y": "unverified",
+        "axes-color": "unverified",
+        "bar-width": "unverified",
+        "bar-depth": "unverified",
+        "round-bars": "unverified"
+      },
+      "note": "Rendered in Sandbox 2 (2026-12-15) with axes, a y-axis label and bar values. <gdata color=\"gradient(#a,#b)\"> draws gradient bars (the only place gradient() works).",
+      "source": "netsuite-probe-2026-12"
     },
     "datacurve": {
       "status": "unverified",
@@ -4111,10 +4133,16 @@
       "source": "bfo-tags"
     },
     "gdata": {
-      "status": "unverified",
-      "attributes": {},
-      "note": "Graph or vector-drawing element listed in the BFO tag reference; its attributes were not catalogued and it was not tested in NetSuite.",
-      "source": "bfo-tags"
+      "status": "supported",
+      "attributes": {
+        "name": "supported",
+        "value": "supported",
+        "color": "supported",
+        "extend": "supported",
+        "name2": "unverified"
+      },
+      "note": "Data point of a graph. name and value are required; color takes a colour or, in a bargraph, gradient(#a,#b); extend pulls a pie slice out. Rendered in Sandbox 2 (2026-12-15).",
+      "source": "netsuite-probe-2026-12"
     },
     "linegraph": {
       "status": "unverified",
@@ -4129,10 +4157,30 @@
       "source": "bfo-tags"
     },
     "piegraph": {
-      "status": "unverified",
-      "attributes": {},
-      "note": "Graph or vector-drawing element listed in the BFO tag reference; its attributes were not catalogued and it was not tested in NetSuite.",
-      "source": "bfo-tags"
+      "status": "supported",
+      "attributes": {
+        "width": "supported",
+        "height": "supported",
+        "display-key": "supported",
+        "display-percentage": "supported",
+        "xrotation": "supported",
+        "pie-height": "supported",
+        "font-size": "supported",
+        "key": "unverified",
+        "display-zeros": "unverified",
+        "other-label": "unverified",
+        "other-percentage": "unverified",
+        "outer-key-percentage": "unverified",
+        "box-color": "unverified",
+        "default-colors": "unverified",
+        "keybox-border-color": "unverified",
+        "light-level": "unverified",
+        "light-vector": "unverified",
+        "yrotation": "unverified",
+        "zrotation": "unverified"
+      },
+      "note": "Rendered in Sandbox 2 (2026-12-15): a pie with brand colours per <gdata color>, a key and percentages. width and height are required. The key draws in BFO default font with a dark border; keybox-border-color made no visible change. xrotation with pie-height did not tilt the pie visibly.",
+      "source": "netsuite-probe-2026-12"
     },
     "sample": {
       "status": "unverified",
@@ -4153,10 +4201,15 @@
       "source": "bfo-tags"
     },
     "arcto": {
-      "status": "unverified",
-      "attributes": {},
-      "note": "Graph or vector-drawing element listed in the BFO tag reference; its attributes were not catalogued and it was not tested in NetSuite.",
-      "source": "bfo-tags"
+      "status": "supported",
+      "attributes": {
+        "width": "supported",
+        "height": "supported",
+        "startangle": "supported",
+        "endangle": "supported"
+      },
+      "note": "Arc segment; width and height are the bounding ellipse. Rendered in Sandbox 2 (2026-12-15).",
+      "source": "netsuite-probe-2026-12"
     },
     "bezierto": {
       "status": "unverified",
@@ -4165,10 +4218,16 @@
       "source": "bfo-tags"
     },
     "circle": {
-      "status": "unverified",
-      "attributes": {},
-      "note": "Graph or vector-drawing element listed in the BFO tag reference; its attributes were not catalogued and it was not tested in NetSuite.",
-      "source": "bfo-tags"
+      "status": "supported",
+      "attributes": {
+        "x": "supported",
+        "y": "supported",
+        "radius": "supported",
+        "background-color": "supported",
+        "border": "unverified"
+      },
+      "note": "Rendered in Sandbox 2 (2026-12-15). Each circle is laid out as its own block, so two circles in one div stack one under the other instead of overlapping: no donut from a white circle over a coloured one.",
+      "source": "netsuite-probe-2026-12"
     },
     "ellipse": {
       "status": "unverified",
@@ -4177,28 +4236,39 @@
       "source": "bfo-tags"
     },
     "lineto": {
-      "status": "unverified",
-      "attributes": {},
-      "note": "Graph or vector-drawing element listed in the BFO tag reference; its attributes were not catalogued and it was not tested in NetSuite.",
-      "source": "bfo-tags"
+      "status": "supported",
+      "attributes": {
+        "x": "supported",
+        "y": "supported"
+      },
+      "note": "Straight path segment. Rendered in Sandbox 2 (2026-12-15).",
+      "source": "netsuite-probe-2026-12"
     },
     "moveto": {
-      "status": "unverified",
-      "attributes": {},
-      "note": "Graph or vector-drawing element listed in the BFO tag reference; its attributes were not catalogued and it was not tested in NetSuite.",
-      "source": "bfo-tags"
+      "status": "supported",
+      "attributes": {
+        "x": "supported",
+        "y": "supported"
+      },
+      "note": "Path start point. Rendered in Sandbox 2 (2026-12-15).",
+      "source": "netsuite-probe-2026-12"
     },
     "shape": {
-      "status": "unverified",
-      "attributes": {},
-      "note": "Graph or vector-drawing element listed in the BFO tag reference; its attributes were not catalogued and it was not tested in NetSuite.",
-      "source": "bfo-tags"
+      "status": "supported",
+      "attributes": {
+        "width": "supported",
+        "height": "supported",
+        "background-color": "supported",
+        "border-color": "unverified"
+      },
+      "note": "Vector shape: background-color fills the <shapepath>. A wedge drawn with moveto/lineto/arcto rendered in Sandbox 2 (2026-12-15), with a default dark outline.",
+      "source": "netsuite-probe-2026-12"
     },
     "shapepath": {
-      "status": "unverified",
+      "status": "supported",
       "attributes": {},
-      "note": "Graph or vector-drawing element listed in the BFO tag reference; its attributes were not catalogued and it was not tested in NetSuite.",
-      "source": "bfo-tags"
+      "note": "Path inside <shape>; children moveto, lineto, arcto, bezierto. Rendered in Sandbox 2 (2026-12-15).",
+      "source": "netsuite-probe-2026-12"
     },
     "caption": {
       "status": "unverified",
@@ -4279,10 +4349,11 @@
       "source": "bfo-tags"
     },
     "svg": {
-      "status": "unverified",
+      "status": "unsupported",
+      "effect": "ignored",
       "attributes": {},
-      "note": "Not in BFO's tag reference or userguide; not tested in NetSuite. Expect it to be ignored or to fail the XML/BFO parse.",
-      "source": "bfo-tags"
+      "note": "Not a BFO element. <svg><rect/></svg> drew nothing and raised no error in Sandbox 2 (2026-12-15).",
+      "source": "netsuite-probe-2026-12"
     }
   },
   "css": {
@@ -4499,8 +4570,8 @@
     },
     "corner-radius": {
       "status": "supported",
-      "note": "BFO's rounded-corner attribute (length or percentage of the block width). Not render-tested in a NetSuite sandbox.",
-      "source": "bfo-css"
+      "note": "BFO rounded corners (length, or percentage of the block width). Rendered in Sandbox 2 (2026-12-15) on a div (attribute and CSS) and on a td with a background colour: the substitute for border-radius.",
+      "source": "netsuite-probe-2026-12"
     },
     "border-collapse": {
       "status": "unsupported",
@@ -4531,7 +4602,7 @@
     },
     "background-color": {
       "status": "supported",
-      "note": "Named colours from the BFO table, #rgb/#rrggbb.",
+      "note": "Named colours from the BFO table, #rgb/#rrggbb; alpha(40%, #rrggbb) renders a translucent fill (Sandbox 2, 2026-12-15). gradient(#a,#b) fails the render here (attribute or CSS, on a td or a div): it works only as a bargraph <gdata color>.",
       "source": "bfo-css"
     },
     "background-image": {
@@ -4822,8 +4893,8 @@
     },
     "rotate": {
       "status": "supported",
-      "note": "BFO attribute: degrees.",
-      "source": "bfo-css"
+      "note": "Degrees clockwise (rotate=\"-90\" reads bottom to top). Rendered in Sandbox 2 (2026-12-15). The block is laid out at its own width first and then turned about its centre, so text that wraps before rotating comes out as a stacked column; give it room for one line.",
+      "source": "netsuite-probe-2026-12"
     },
     "list-style-type": {
       "status": "unverified",
