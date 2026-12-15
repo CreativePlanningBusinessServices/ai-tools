@@ -9,11 +9,11 @@
     </style>
 </head>
 <body size="Letter">
-<piegraph width="120" height="120" display-key="true" display-percentage="true" font-size="7pt">
+<piegraph width="120" height="120" display-key="true">
     <gdata name="Project" value="27.25" color="#165D7D" extend="6" />
     <gdata name="Case time" value="5.25" color="#739BB1" />
 </piegraph>
-<bargraph width="300" height="150" display-barvalues="true" yaxis-label="Hours">
+<bargraph width="300" height="150" yaxis-label="Hours" bar-width="0.6">
     <gdata name="Week 1" value="2.5" color="gradient(#165D7D,#D0DEE5)" />
 </bargraph>
 <shape width="120" height="120" background-color="#CCA15E">
