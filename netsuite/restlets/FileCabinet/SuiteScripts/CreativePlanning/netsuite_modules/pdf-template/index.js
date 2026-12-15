@@ -362,13 +362,14 @@ define(["require", "exports", "N/log", "N/query", "N/record", "N/render", "N/sea
         const listed = listedNames.length > 0 ? `; it lists ${listedNames.join(', ')}` : '';
         return [`the template never reads ${resultsAlias}, so the rows print nowhere${listed}`];
     };
-    // A read is the bare name in FreeMarker code: not static text, a comment, a string literal, a field of another value
-    // (`row.results`) or the directive's own name (`<#list`).
+    // A read is the bare name in FreeMarker code, an interpolation inside a string literal included: not static text, a
+    // comment, the text of a string literal, a field of another value (`row.results`) or the directive's own name (`<#list`).
     const templateReads = (source, name) => {
         const bareName = new RegExp(`(?<![\\w.])${name}(?!\\w)`);
         return (0, freemarker_constructs_js_1.findConstructs)(source)
             .filter((construct) => construct.kind !== 'comment')
-            .some((construct) => (0, freemarker_constructs_js_1.codeSegments)(source.slice(construct.start, construct.end).replace(TAG_OPENER, '')).some((code) => bareName.test(code)));
+            .map((construct) => source.slice(construct.start, construct.end).replace(TAG_OPENER, ''))
+            .some((constructText) => [...(0, freemarker_constructs_js_1.codeSegments)(constructText), ...(0, freemarker_constructs_js_1.interpolationsInStrings)(constructText)].some((code) => bareName.test(code)));
     };
     const renderPickingTicket = (body) => {
         if ('native' in body)

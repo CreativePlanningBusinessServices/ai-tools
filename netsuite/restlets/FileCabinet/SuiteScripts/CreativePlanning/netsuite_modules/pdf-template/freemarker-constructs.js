@@ -1,7 +1,7 @@
 define(["require", "exports"], function (require, exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
-    exports.findConstructs = exports.codeSegments = exports.rewriteConstructCode = void 0;
+    exports.findConstructs = exports.interpolationsInStrings = exports.codeSegments = exports.rewriteConstructCode = void 0;
     const STRING_LITERAL = /("(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*')/;
     const CONSTRUCT_OPENER = /<#--|<\/?#|<\/?@|\[\/?[#@]|\$\{/g;
     const CONSTRUCT_CLOSERS = { directive: '>', macro: '>', squareTag: ']', interpolation: '}' };
@@ -21,6 +21,12 @@ define(["require", "exports"], function (require, exports) {
     exports.rewriteConstructCode = rewriteConstructCode;
     const codeSegments = (constructText) => constructText.split(STRING_LITERAL).filter((_part, index) => index % 2 === 0);
     exports.codeSegments = codeSegments;
+    /** The expressions of the `${…}` interpolations inside a construct's string literals, which FreeMarker evaluates too. */
+    const interpolationsInStrings = (constructText) => constructText
+        .split(STRING_LITERAL)
+        .filter((_part, index) => index % 2 === 1)
+        .flatMap((literal) => [...literal.matchAll(/\$\{([^}]*)\}/g)].map((interpolation) => interpolation[1]));
+    exports.interpolationsInStrings = interpolationsInStrings;
     /**
      * FreeMarker tags, macro calls, square-bracket tags, interpolations and comments, in order. A tag ends
      * at its closer only outside string literals and brackets, as FreeMarker reads `<#if (x > 0)>`.
