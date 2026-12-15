@@ -7,6 +7,6 @@
 <#if record.item?hasContent><p>Items</p><#elseIf record.memo?exists><p>Memo</p></#if>
 <#noParse><p>${not.parsed}</p></#noParse>
 <#outputFormat "XML"><p>&copy; Example Company</p></#outputFormat>
-<p>${record.memo?string("<b>")} ${(record.total<record.amountpaid)?c}</p>
+<p>${record.memo?string("<b>bold</b>")} ${(record.total<record.amountpaid)?c}</p>
 </body>
 </pdf>

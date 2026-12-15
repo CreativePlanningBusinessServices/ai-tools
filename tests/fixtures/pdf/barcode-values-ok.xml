@@ -1,0 +1,26 @@
+<?xml version="1.0"?>
+<!DOCTYPE pdf PUBLIC "-//big.faceless.org//report" "report-1.1.dtd">
+<pdf>
+<head>
+    <link name="NotoSans" type="font" subtype="truetype" src="${nsfont.NotoSans_Regular}" bytes="2" />
+</head>
+<body size="Letter">
+<p><barcode codetype="ean13" showtext="true" value="123456789012" /></p>
+<p><barcode codetype="ean13" showtext="true" value="1234567890128" /></p>
+<p><barcode codetype="ean13" showtext="true" value="12345678901234" /></p>
+<p><barcode codetype="upca" showtext="true" value="12345678901" /></p>
+<p><barcode codetype="upca" showtext="true" value="123456789012" /></p>
+<p><barcode codetype="ean8" showtext="true" value="1234567" /></p>
+<p><barcode codetype="ean8" showtext="true" value="12345670" /></p>
+<p><barcode codetype="code25" showtext="true" value="1" /></p>
+<p><barcode codetype="code25" showtext="true" value="1234567" /></p>
+<p><barcode codetype="code39" showtext="true" value="ABC123" /></p>
+<p><barcode codetype="postnet" showtext="true" value="abcDEF" /></p>
+<p><barcode codetype="code128" showtext="true" value="Abc-123" /></p>
+<p><barcode codetype="ean13" showtext="true" value="${record.custbody_upc}" /></p>
+<p><barcode codetype="ean13" showtext="true" value="${record.custbody_prefix}123" /></p>
+<p><barcode codetype="ean8" showtext="true" value="<#if record.custbody_short?has_content>1234<#else>5678</#if>" /></p>
+<p><barcode codetype="code39" showtext="true" value="${record.tranid?lower_case}" /></p>
+<p><barcode codetype="code25" showtext="true" value="${record.tranid}" /></p>
+</body>
+</pdf>

@@ -1,0 +1,14 @@
+<?xml version="1.0"?>
+<!DOCTYPE pdf PUBLIC "-//big.faceless.org//report" "report-1.1.dtd">
+<pdf>
+<head>
+    <link name="NotoSans" type="font" subtype="truetype" src="${nsfont.NotoSans_Regular}" bytes="2" />
+</head>
+<body size="Letter">
+<p>${record.item[999].item}</p>
+<p>${1/0}</p>
+<#include "nosuch.ftl">
+<p>${record.custbody_nosuch + 1}</p>
+<p>${record.tranid?number}</p>
+</body>
+</pdf>

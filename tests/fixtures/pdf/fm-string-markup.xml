@@ -1,0 +1,23 @@
+<?xml version="1.0"?>
+<!DOCTYPE pdf PUBLIC "-//big.faceless.org//report" "report-1.1.dtd">
+<pdf>
+<head>
+    <link name="NotoSans" type="font" subtype="truetype" src="${nsfont.NotoSans_Regular}" bytes="2" />
+</head>
+<body size="Letter">
+<#assign probeValue = "Alpha & Omega"><p>${probeValue}</p>
+<#assign legalName = 'Alpha <LLC>'><p>${legalName}</p>
+<p>${record.memo!"Terms & Conditions"}</p>
+<#macro labelRow label><p>${label}</p></#macro>
+<@labelRow label="Parts & Labor" />
+<#macro rawLabel><#local fallback = r"A&B"><p>${fallback}</p></#macro>
+<#global threshold = "a < b"><p>${threshold}</p>
+<p>${"R&D"?lower_case}</p>
+<#assign lineBreak = "<br>"><p>${lineBreak}</p>
+<#assign pair = "x" + "Q&A"><p>${pair}</p>
+<#assign unterminated = "&nbsp"><p>${unterminated}</p>
+<#assign fontUrl = "https://example.com/media.nl?id=1&c=2" /><p>${fontUrl?html} ${fontUrl}</p>
+<#assign firstTerm = "Net & 30", secondTerm = "ok"><p>${firstTerm}</p>
+<#assign shownInLoop = "Fish & Chips"><#list record.item as item><p>${shownInLoop?html} ${shownInLoop}</p></#list>
+</body>
+</pdf>

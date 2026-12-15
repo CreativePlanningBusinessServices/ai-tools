@@ -137,6 +137,34 @@ assert_eq "$status" 1 "create without the custtmpl_ prefix exits 1"
 run_helper create "$project" custtmpl_cp_z "$tmp/draft.xml" --title T --printtype TRANSACTION --preferred T
 assert_eq "$status" 2 "create rejects a preferred flag"
 
+# create --account: asks the account first, so a scriptid that is taken is refused before anything is staged
+export STUB_LOG="$tmp/netsuite-cli.log"
+: > "$STUB_LOG"
+run_helper create "$project" custtmpl_cp_y "$tmp/draft.xml" --title T --printtype STATEMENT
+assert_eq "$status" 0 "create without --account exits 0"
+assert_eq "$(wc -l < "$STUB_LOG" | tr -d ' ')" 0 "create without --account never calls netsuite-cli"
+run_helper create "$project" CUSTTMPL_CP_TAKEN "$tmp/draft.xml" --title T --printtype TRANSACTION --account sb1
+assert_eq "$status" 1 "create --account refuses a scriptid the account already has"
+assert_contains "$output" "custtmpl_cp_taken already exists in sb1 as id 9" "create --account names the existing template id"
+assert_contains "$output" "deploy --expect Update" "create --account points to stage and deploy --expect Update"
+assert_eq "$(cat "$STUB_LOG")" "suiteql --account sb1 SELECT id FROM advancedpdftemplate WHERE UPPER(scriptid) = 'CUSTTMPL_CP_TAKEN'" "create --account looks the upper-cased scriptid up with SuiteQL"
+[ ! -e "$project/Objects/Templates/custtmpl_cp_taken.xml" ] && [ ! -e "$project/Objects/Templates/custtmpl_cp_taken.template.xml" ] \
+  && pass "a taken scriptid writes no object files" || fail "a taken scriptid writes no object files"
+assert_eq "$(grep -c '<path>' "$project/deploy.xml")" 0 "a taken scriptid leaves nothing staged"
+STUB_MODE=standard-only run_helper create "$project" custtmpl_cp_free "$tmp/draft.xml" --title T --printtype TRANSACTION --account sb1
+assert_eq "$status" 0 "create --account proceeds when the account has no such scriptid"
+assert_contains "$(cat "$project/deploy.xml")" "custtmpl_cp_free.template.xml" "create --account stages a free scriptid"
+STUB_MODE=auth-fail run_helper create "$project" custtmpl_cp_unknown "$tmp/draft.xml" --title T --printtype TRANSACTION --account sb1
+assert_eq "$status" 1 "create --account refuses when the account cannot be asked"
+assert_contains "$output" "could not check sb1" "create --account says the check itself failed"
+[ ! -e "$project/Objects/Templates/custtmpl_cp_unknown.xml" ] && pass "a failed account check writes no object files" || fail "a failed account check writes no object files"
+: > "$STUB_LOG"
+run_helper create "$project" "custtmpl_a' OR '1'='1" "$tmp/draft.xml" --title T --printtype TRANSACTION --account sb1
+assert_eq "$status" 1 "create --account refuses a scriptid that is not a plain identifier"
+assert_eq "$(wc -l < "$STUB_LOG" | tr -d ' ')" 0 "an invalid scriptid never reaches SuiteQL"
+run_helper create "$project" custtmpl_cp_free "$tmp/draft.xml" --title T --printtype TRANSACTION --account
+assert_eq "$status" 2 "create --account without an alias is a usage error"
+
 # deploy
 deploy_log_count() { grep -c 'project:deploy' "$FAKE_SUITECLOUD_LOG"; }
 real_deploys() { grep 'project:deploy' "$FAKE_SUITECLOUD_LOG" | grep -vc -- '--dryrun'; }
@@ -161,11 +189,75 @@ assert_contains "$output" "freemarker.unclosed" "deploy passes the validator's E
 assert_eq "$(deploy_log_count)" 0 "an invalid staged source never calls project:deploy"
 cp "$tmp/draft.xml" "$staged_source"
 
+# render receipt: deploy wants proof that this exact draft rendered
+receipt="$project/.rendered/custtmpl_cp_x.sha256"
+printf '%s\n' '{"mode": "draft", "pdf": "JVBERi0xLjQ=", "xml": "<pdf/>", "notes": []}' > "$tmp/render-ok.json"
+for other_mode in saved native raw; do
+  printf '{"mode": "%s", "pdf": "JVBERi0xLjQ=", "xml": "<pdf/>"}\n' "$other_mode" > "$tmp/render-$other_mode.json"
+done
+printf '%s\n' '{"pdf": "JVBERi0xLjQ=", "xml": "<pdf/>"}' > "$tmp/render-no-mode.json"
+printf '%s\n' '{"error": "UNEXPECTED_ERROR: the template failed to render"}' > "$tmp/render-error.json"
+printf '%s\n' '{"pdf": "JVBERi0xLjQ=", "error": "something went wrong"}' > "$tmp/render-pdf-and-error.json"
+printf '%s\n' '{"xml": "<pdf/>"}' > "$tmp/render-no-pdf.json"
+printf '%s\n' '{"pdf": ""}' > "$tmp/render-empty-pdf.json"
+printf '%s\n' 'null' > "$tmp/render-null.json"
+printf '%s\n' 'Error: connection reset' > "$tmp/render-not-json.json"
+
 : > "$FAKE_SUITECLOUD_LOG"
 run_helper deploy "$project" custtmpl_cp_x --expect Update --authid 1234567_SB1
-assert_eq "$status" 0 "deploy with a matching dry run exits 0"
+assert_eq "$status" 1 "deploy refuses a staged source with no render receipt"
+assert_contains "$output" "mark-rendered" "deploy without a receipt points to mark-rendered"
+assert_contains "$output" "--unrendered" "deploy without a receipt names the override and when it applies"
+assert_eq "$(deploy_log_count)" 0 "a missing receipt never calls project:deploy"
+
+for bad_response in render-error render-pdf-and-error render-no-pdf render-empty-pdf render-null render-not-json render-missing \
+    render-saved render-native render-raw render-no-mode; do
+  run_helper mark-rendered "$project" custtmpl_cp_x "$tmp/draft.xml" "$tmp/$bad_response.json"
+  assert_eq "$status" 1 "mark-rendered refuses $bad_response.json"
+  [ ! -e "$receipt" ] && pass "mark-rendered writes no receipt for $bad_response.json" || fail "mark-rendered writes no receipt for $bad_response.json"
+done
+run_helper mark-rendered "$project" custtmpl_cp_x "$tmp/draft.xml" "$tmp/render-error.json"
+assert_contains "$output" "UNEXPECTED_ERROR: the template failed to render" "mark-rendered repeats the render error"
+run_helper mark-rendered "$project" custtmpl_cp_x "$tmp/draft.xml" "$tmp/render-saved.json"
+assert_contains "$output" "a saved render" "mark-rendered says a saved render is not a render of the draft"
+run_helper mark-rendered "$project" custtmpl_cp_x "$tmp/no-such-draft.xml" "$tmp/render-ok.json"
+assert_eq "$status" 1 "mark-rendered refuses a draft it cannot read"
+run_helper mark-rendered "$project" ../x "$tmp/draft.xml" "$tmp/render-ok.json"
+assert_eq "$status" 1 "mark-rendered refuses a bad scriptid"
+run_helper mark-rendered "$tmp/real-sdf-repo" custtmpl_cp_x "$tmp/draft.xml" "$tmp/render-ok.json"
+assert_eq "$status" 1 "mark-rendered refuses a project that is not the scratch project"
+run_helper mark-rendered "$project" custtmpl_cp_x "$tmp/draft.xml"
+assert_eq "$status" 2 "mark-rendered without a render response is a usage error"
+[ ! -e "$receipt" ] && pass "no refused mark-rendered left a receipt" || fail "no refused mark-rendered left a receipt"
+
+run_helper mark-rendered "$project" CUSTTMPL_CP_X "$tmp/draft.xml" "$tmp/render-ok.json"
+assert_eq "$status" 0 "mark-rendered accepts a response with a pdf and no error"
+assert_eq "$(cat "$receipt" 2>/dev/null)" "$(shasum -a 256 < "$tmp/draft.xml" | cut -d ' ' -f 1)" "mark-rendered records the draft's SHA-256 under the lowercase scriptid"
+
+: > "$FAKE_SUITECLOUD_LOG"
+run_helper deploy "$project" custtmpl_cp_x --expect Update --authid 1234567_SB1
+assert_eq "$status" 0 "deploy with a matching receipt and dry run exits 0"
 assert_contains "$output" "1234567_SB1" "deploy prints the project's authid"
 assert_eq "$(real_deploys)" 1 "deploy runs the real project:deploy once"
+
+# the receipt covers the bytes that rendered, nothing later
+printf '<!-- edited after the render -->\n' >> "$staged_source"
+: > "$FAKE_SUITECLOUD_LOG"
+run_helper deploy "$project" custtmpl_cp_x --expect Update --authid 1234567_SB1
+assert_eq "$status" 1 "deploy refuses a staged source that changed after the receipt"
+assert_contains "$output" "is not the draft that rendered" "deploy says the staged source is not the rendered draft"
+assert_eq "$(deploy_log_count)" 0 "a stale receipt never calls project:deploy"
+run_helper deploy "$project" custtmpl_cp_x --expect Update --authid 1234567_SB1 --unrendered
+assert_eq "$status" 0 "deploy --unrendered deploys without a matching receipt"
+assert_eq "$(real_deploys)" 1 "deploy --unrendered reaches the real deploy"
+cp "$tmp/draft.xml" "$staged_source"
+sed 's/STATEMENT #/CREDIT #/' "$tmp/draft.xml" > "$tmp/other-draft.xml"
+run_helper mark-rendered "$project" custtmpl_cp_x "$tmp/other-draft.xml" "$tmp/render-ok.json"
+: > "$FAKE_SUITECLOUD_LOG"
+run_helper deploy "$project" custtmpl_cp_x --expect Update --authid 1234567_SB1
+assert_eq "$status" 1 "deploy refuses when the receipt is for another draft"
+assert_eq "$(deploy_log_count)" 0 "another draft's receipt never calls project:deploy"
+run_helper mark-rendered "$project" custtmpl_cp_x "$tmp/draft.xml" "$tmp/render-ok.json"
 
 printf '%s\n' '✔ Step 19: Update object -- custtmpl_cp_x' > "$FAKE_SUITECLOUD_DRYRUN"
 : > "$FAKE_SUITECLOUD_LOG"
@@ -215,10 +307,26 @@ run_helper init 1234567_SB1 "$spaced_project"
 assert_eq "$status" 0 "init works in a path with a space"
 run_helper stage "$spaced_project" "$scriptid" "$tmp/draft.xml" --base "$tmp/base.xml"
 assert_eq "$status" 0 "stage works in a path with a space"
+run_helper mark-rendered "$spaced_project" "$scriptid" "$tmp/draft.xml" "$tmp/render-ok.json"
+assert_eq "$status" 0 "mark-rendered works in a path with a space"
 printf '%s\n' "✔ Step 19: CUSTOM_OBJECT_UPDATE --- $scriptid (advancedpdftemplate)" > "$FAKE_SUITECLOUD_DRYRUN"
 : > "$FAKE_SUITECLOUD_LOG"
 run_helper deploy "$spaced_project" CUSTTMPL_ACS_TAX_INV_WITH_LINK --expect Update --authid 1234567_SB1
 assert_eq "$status" 0 "deploy works in a spaced path with an uppercase scriptid"
 assert_eq "$(real_deploys)" 1 "the spaced project reached the real deploy"
+
+# a price list has no preview, so it needs no receipt
+run_helper create "$project" custtmpl_cp_prices "$tmp/draft.xml" --title Prices --printtype PRICELIST
+printf '%s\n' '✔ Step 19: CUSTOM_OBJECT_CREATION --- custtmpl_cp_prices (advancedpdftemplate)' > "$FAKE_SUITECLOUD_DRYRUN"
+: > "$FAKE_SUITECLOUD_LOG"
+run_helper deploy "$project" custtmpl_cp_prices --expect Create --authid 1234567_SB1
+assert_eq "$status" 0 "deploy needs no receipt for a PRICELIST template"
+assert_eq "$(real_deploys)" 1 "the price list reached the real deploy"
+run_helper create "$project" custtmpl_cp_unrendered "$tmp/draft.xml" --title T --printtype TRANSACTION
+printf '%s\n' '✔ Step 19: CUSTOM_OBJECT_CREATION --- custtmpl_cp_unrendered (advancedpdftemplate)' > "$FAKE_SUITECLOUD_DRYRUN"
+: > "$FAKE_SUITECLOUD_LOG"
+run_helper deploy "$project" custtmpl_cp_unrendered --expect Create --authid 1234567_SB1
+assert_eq "$status" 1 "deploy refuses a created template with no render receipt"
+assert_eq "$(deploy_log_count)" 0 "a created template with no receipt never calls project:deploy"
 
 finish

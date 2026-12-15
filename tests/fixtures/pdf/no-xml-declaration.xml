@@ -1,0 +1,10 @@
+<!DOCTYPE pdf PUBLIC "-//big.faceless.org//report" "report-1.1.dtd">
+<pdf>
+<head>
+    <link name="NotoSans" type="font" subtype="truetype" src="${nsfont.NotoSans_Regular}" src-bold="${nsfont.NotoSans_Bold}" bytes="2" />
+</head>
+<body size="Letter">
+<p>Invoice ${record.tranid}</p>
+<p>no decl</p>
+</body>
+</pdf>

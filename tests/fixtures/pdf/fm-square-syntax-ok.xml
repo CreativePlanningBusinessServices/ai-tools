@@ -1,0 +1,16 @@
+<?xml version="1.0"?>
+<!DOCTYPE pdf PUBLIC "-//big.faceless.org//report" "report-1.1.dtd">
+<pdf>
+<head>
+    <link name="NotoSans" type="font" subtype="truetype" src="${nsfont.NotoSans_Regular}" bytes="2" />
+</head>
+<body size="Letter">
+<p>See note [1] and items[0], array[#index], [#1], [#note], [@handle], [/#] and [#iffy]</p>
+<#-- [#if commented] [@labelRow /] -->
+<#assign bracketText = "[#if inString]"><p>${record.memo?replace("[#if x]", bracketText)}</p>
+<!-- [#if xmlComment]
+     [/#if] -->
+<#noparse>[#if literal]</#noparse>
+<p>${record.item[0].item} <#if record.item[0]??>x</#if></p>
+</body>
+</pdf>

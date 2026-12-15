@@ -12,7 +12,7 @@ Sources (fetched 2026-10-16):
 - [ns-barcodes] https://docs.oracle.com/en/cloud/saas/netsuite/ns-online-help/section_N2868543.html
 - [ns-fonts] https://docs.oracle.com/en/cloud/saas/netsuite/ns-online-help/bridgehead_3963046048.html
 - [ns-pagebreaks] https://docs.oracle.com/en/cloud/saas/netsuite/ns-online-help/bridgehead_4418819945.html
-- [probe] NetSuite sandbox probe, 2026-10-15/16 (design spec section 2), extended by the 2026-10-23 skill QA run (table nesting, `position` placement, `position:fixed`). Where it disagrees with a document, the probe wins.
+- [probe] NetSuite sandbox probe, 2026-10-15/16 (design spec section 2), extended by the 2026-10-23 skill QA run (table nesting, `position` placement) and the 2026-12-15 stress test in Sandbox 2 (`position:fixed` placement, barcode values, a missing `<head>` or XML declaration, CJK text, FreeMarker string literals). Where it disagrees with a document, the probe wins.
 
 Versions: BFO's reference is for 1.1.x; NetSuite's help lists BFO 1.2.10 (https://docs.oracle.com/en/cloud/saas/netsuite/ns-online-help/section_N2862977.html). Treat BFO documentation as "documented", and only [probe] items as "tested in NetSuite".
 
@@ -27,8 +27,8 @@ Versions: BFO's reference is for 1.1.x; NetSuite's help lists BFO 1.2.10 (https:
 </pdf>
 ```
 
-- One `<pdf>`, an optional `<head>`, a mandatory `<body>` [bfo-userguide, "Document Structure"]. NetSuite requires the XML declaration and the DOCTYPE, uses `<pdf>` rather than `<html>`, and forbids HTML5 declarations [ns-source].
-- XML rules: close every element, quote every attribute, self-close empty elements (`<br />`, `<img ... />`) [ns-source]. Escape `&` as `&amp;` (also in URLs). Named entities need the DOCTYPE; the list is `entities` in the JSON [bfo-userguide, Appendix "Named Entities"].
+- One `<pdf>`, an optional `<head>`, a mandatory `<body>` [bfo-userguide, "Document Structure"]. NetSuite requires the XML declaration and the DOCTYPE, uses `<pdf>` rather than `<html>`, and forbids HTML5 declarations [ns-source]. A template with no `<head>` renders, and so does a template source with no XML declaration [probe]. `pdf-validate.sh` only warns about a missing `<head>`, but keeps a missing declaration an ERROR: it is stricter than NetSuite there on purpose, because [ns-source] requires the declaration and a raw-XML render is refused without it.
+- XML rules: close every element, quote every attribute, self-close empty elements (`<br />`, `<img ... />`) [ns-source]. Escape `&` as `&amp;` (also in URLs), and write it that way inside a FreeMarker string literal that gets printed too: NetSuite escapes record fields but prints `<#assign name = "Alpha & Omega">${name}` as written, which fails with "The entity name must immediately follow the '&'" [probe]. Named entities need the DOCTYPE; the list is `entities` in the JSON [bfo-userguide, Appendix "Named Entities"].
 - `&nbsp;` is defined by BFO. NetSuite help claims it isn't rendered [ns-html4], but a NetSuite sandbox shows it is: a production invoice template's header source contains `Phone: 913-555-0101&nbsp; &nbsp;Fax`, it rendered, and the merged output kept the entity [probe]. Leave it alone.
 - `<pdfset>` wraps several `<pdf>` documents (statement templates). The merged output of a statement render uses `<html>` as the root of each document inside `<pdfset>`, not `<pdf>` [probe]. A PDF template printed as HTML also gets `<pdf>` converted to `<html>` [ns-source].
 - Invalid CSS is an error, not ignored (CSS2 differences 4.2) [bfo-userguide]. Unknown tags and unsupported CSS values that parse are silently ignored [probe].
@@ -81,7 +81,7 @@ Versions: BFO's reference is for 1.1.x; NetSuite's help lists BFO 1.2.10 (https:
 - Bare text directly in `body`, `li` or `td` gets an anonymous `<p>`; `div` is not on that list [bfo-userguide "Anonymous Paragraphs"]. In a NetSuite sandbox, `<div>FLEX-A</div>` drew nothing and `<p>` around it drew [probe]. Wrap text in `p`, `span` or a cell.
 - `display` is `block`, `inline` or `none` only; the default is block, not inline [bfo-tags `display`; bfo-userguide, CSS2 differences 9.2.5]. Flex and grid are ignored: children stack [probe].
 - `float="left|right"` makes a block inline and wraps text around it [bfo-userguide "Float positioning"].
-- `position:relative` offsets with `left`/`top` (not `right`/`bottom`) [bfo-userguide, CSS2 differences 9.4]. `position:absolute` is relative to its parent and is not allowed as a child of `<body>` [bfo-tags `position`]. In a NetSuite sandbox it failed the render (UNEXPECTED_ERROR) on a `div`/`p` directly inside `<body>`, and rendered everywhere else tried: inside a table cell, inside a plain `div`, inside a `position:relative` parent [probe]. `position:fixed` failed the render, inline and in a `<style>` rule [probe].
+- `position:relative` offsets with `left`/`top` (not `right`/`bottom`) [bfo-userguide, CSS2 differences 9.4]. `position:absolute` is relative to its parent and is not allowed as a child of `<body>` [bfo-tags `position`]. In a NetSuite sandbox it failed the render (UNEXPECTED_ERROR) on a `div`/`p` directly inside `<body>`, and rendered everywhere else tried: inside a table cell, inside a plain `div`, inside a `position:relative` parent [probe]. `position:fixed` fails the same way on a direct child of `<body>`: inline on a `div` or a `p`, and through a `<style>` rule that matches one. Inside a table cell it rendered, but misplaced [probe].
 - `max-width`, `max-height`, `z-index`, `word-spacing`, `text-shadow`, `font-size-adjust` are ignored [bfo-userguide, CSS2 differences]. `border-radius` is ignored [probe]; BFO's `corner-radius` exists [bfo-tags], not render-tested here.
 - Units: `pt`, `mm`, `in`, `em`, `%` and bare numbers (points) appear in BFO's pages; `px` appears in NetSuite's font sample [ns-fonts] but is **unverified** in BFO's pages. `rem` is ignored [probe]. See `lengthUnits` in the JSON.
 
@@ -97,6 +97,7 @@ Versions: BFO's reference is for 1.1.x; NetSuite's help lists BFO 1.2.10 (https:
 - Built in: Times/`serif`, Helvetica/`sans-serif`, Courier/`monospace`, Symbol, ZapfDingbats, plus CJK names. Any other face must be linked [bfo-userguide "Fonts"].
 - A font is linked in `<head>`: `<link name="NotoSans" type="font" subtype="truetype" src="${nsfont.NotoSans_Regular}" src-bold="${nsfont.NotoSans_Bold}" src-italic="${nsfont.NotoSans_Italic}" src-bolditalic="${nsfont.NotoSans_BoldItalic}" bytes="2" />`, then `* { font-family: NotoSans, sans-serif; }` [ns-fonts]. `bytes="2"` for glyphs beyond Latin-1 [bfo-userguide "OpenType"].
 - `nsfont` is a root populated without `addRecord` (`nsfont.NotoSans_Regular` is a `file:///...WEB-INF/fonts/NotoSans-Regular.ttf` path) [probe]. NetSuite's help does not enumerate its keys; the families it names are NotoSans, NotoSerif, NotoSansCJKsc/tc/jp/kr, NotoSansThai, NotoSansArabic, NotoSansHebrew and a few Indic scripts, each with Regular and Bold (NotoSans/NotoSerif also Italic and BoldItalic) [ns-fonts].
+- NotoSans has no CJK glyphs: Chinese, Japanese or Korean text in a template that links only NotoSans is dropped without an error [probe]. Link the CJK family as NetSuite's standard templates do, `<link name="NotoSansCJKsc" type="font" subtype="opentype" src="${nsfont.NotoSansCJKsc_Regular}" src-bold="${nsfont.NotoSansCJKsc_Bold}" bytes="2" />` (`sc` Simplified Chinese, `tc` Traditional, `jp`, `kr`), and list it after NotoSans: `font-family: NotoSans, NotoSansCJKsc, sans-serif`.
 - Your own font: upload the TTF to the File Cabinet and reference it with `subtype="opentype"` (not `truetype`) and the media URL [ns-fonts; https://docs.oracle.com/en/cloud/saas/netsuite/ns-online-help/section_4549515329.html]. `subset="false"` embeds the whole font (Arabic ligature fixes) [ns-fonts].
 - `font-weight` only knows `normal` and `bold`; `font-family` with a list means per-character fallback [bfo-userguide "Text Attributes"].
 
@@ -106,6 +107,7 @@ Versions: BFO's reference is for 1.1.x; NetSuite's help lists BFO 1.2.10 (https:
 
 - `codetype`, `showtext` and `value` are required; `height` and `width` are required for `qrcode`. Wrong characters for the code type raise an error, so the render fails [ns-barcodes; bfo-userguide "Barcodes"].
 - NetSuite's table: aztec, codabar, code25, code25checksum, code25deutschenpost, code39, code39checksum, code128, databar, datamatrix, deutchepostmatrix, ean8, ean13/upca, intelligentmail, maxicode, pdf417, postnet, qrcode, rm4scc. `bar-width` (0.6 to 1) sets the narrowest bar on linear codes [bfo-userguide]. Preview in the editor shows nothing; render a PDF to see it [ns-barcodes].
+- Values that failed the render with UNEXPECTED_ERROR [probe]: `ean13` with a non-digit, fewer than 12 digits, or 13 digits and a wrong check digit (12 digits, a correct 13 and 14 digits rendered); `upca` with a non-digit or fewer than 11 digits (11 and 12 rendered); `ean8` with a non-digit, fewer than 7 digits, or 8 digits and a wrong check digit; `code25` with a non-digit; `code39` with lower-case letters. `postnet` took letters. An unknown `codetype` gets a clear parse error ("Illegal <barcode> codetype attribute"). `pdf-validate.sh` checks literal values against exactly these (`bfo.barcode-value`); a `${…}` value is only known at render time.
 
 ## Silently ignored or breaking: quick list
 
@@ -117,7 +119,10 @@ Versions: BFO's reference is for 1.1.x; NetSuite's help lists BFO 1.2.10 (https:
 | Text directly in `<div>` | not drawn | [probe] |
 | `position:absolute` on a direct child of `<body>` | render fails, UNEXPECTED_ERROR | [probe], [bfo-tags] |
 | `position:absolute` nested in a cell or block, relative parent or not | renders | [probe] |
-| `position:fixed` | render fails, UNEXPECTED_ERROR | [probe] |
+| `position:fixed` on a direct child of `<body>`, inline or through a `<style>` rule | render fails, UNEXPECTED_ERROR | [probe] |
+| `position:fixed` nested in a cell or block | renders, misplaced | [probe] |
+| CJK text with only NotoSans linked | characters dropped, no error | [probe] |
+| A barcode `value` its `codetype` cannot encode | render fails, UNEXPECTED_ERROR | [probe] |
 | `<tr>`, `<td>`, `<th>`, `<thead>` outside their parent | render fails, UNEXPECTED_ERROR | [probe] |
 | `&nbsp;` | NOT a problem: NetSuite help says unrendered, sandbox renders it (a production invoice template) | [probe] |
 | `cellspacing` | not supported, use `cellmargin` | [ns-editor] |

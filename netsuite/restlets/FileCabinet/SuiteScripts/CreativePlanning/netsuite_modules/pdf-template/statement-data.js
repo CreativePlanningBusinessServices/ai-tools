@@ -1,13 +1,10 @@
-define(["require", "exports", "N/format", "N/query", "N/runtime", "../file-cabinet/index.js"], function (require, exports, format, query, runtime, index_js_1) {
+define(["require", "exports", "N/format", "N/query", "N/runtime", "../file-cabinet/index.js", "./freemarker-constructs.js"], function (require, exports, format, query, runtime, index_js_1, freemarker_constructs_js_1) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.parseStatementPeriod = exports.buildDraftStatement = void 0;
     const BODY_FIELD_PATTERN = /^custbody_[a-z0-9_]+$/;
     const DRAFT_DATA_ALIAS = 'cpDraftStatement';
     const BARE_STATEMENTS = /(?<![\w.])statements(?!\w)/;
-    const STRING_LITERAL = /("(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*')/;
-    const CONSTRUCT_OPENER = /<#--|<\/?#|<\/?@|\[\/?[#@]|\$\{/g;
-    const CONSTRUCT_CLOSERS = { directive: '>', macro: '>', squareTag: ']', interpolation: '}' };
     const DRAFT_NOT_SUPPORTED = 'draft preview isn\'t supported — use a saved render through a statement form (formId)';
     const STATEMENT_LABELS = {
         amountDue: 'Amount Due', billaddress: 'Billing Address', agingbal: 'Amount Due',
@@ -240,7 +237,7 @@ define(["require", "exports", "N/format", "N/query", "N/runtime", "../file-cabin
                 captionedFields.push(field);
             return labels[field];
         };
-        const redirected = rewriteConstructCode(source, (kind) => kind === 'directive' || kind === 'interpolation', (code) => code.replace(new RegExp(BARE_STATEMENTS.source, 'g'), `${DRAFT_DATA_ALIAS}.statements`));
+        const redirected = (0, freemarker_constructs_js_1.rewriteConstructCode)(source, (kind) => kind === 'directive' || kind === 'interpolation', (code) => code.replace(new RegExp(BARE_STATEMENTS.source, 'g'), `${DRAFT_DATA_ALIAS}.statements`));
         assertDraftCanFeed(redirected);
         const titled = redirected.replace(/\$\{\s*record@title\s*\}/g, 'Statement');
         const captioned = titled
@@ -258,7 +255,7 @@ define(["require", "exports", "N/format", "N/query", "N/runtime", "../file-cabin
     // Without this, a template the rewrite can't feed (a legacy layout reading `record.lines`, or
     // `statements` passed through a macro call or square-bracket tag) renders a plausible empty PDF.
     const assertDraftCanFeed = (redirected) => {
-        const unredirected = findConstructs(redirected).find((construct) => construct.kind !== 'comment' && codeSegments(redirected.slice(construct.start, construct.end)).some((code) => BARE_STATEMENTS.test(code)));
+        const unredirected = (0, freemarker_constructs_js_1.findConstructs)(redirected).find((construct) => construct.kind !== 'comment' && (0, freemarker_constructs_js_1.codeSegments)(redirected.slice(construct.start, construct.end)).some((code) => BARE_STATEMENTS.test(code)));
         if (unredirected !== undefined) {
             const snippet = redirected.slice(unredirected.start, Math.min(unredirected.end, unredirected.start + 60));
             throw new index_js_1.ValidationError(`this template reads \`statements\` inside \`${snippet}\`, which draft preview can't redirect to its rebuilt data; ${DRAFT_NOT_SUPPORTED}`);
@@ -266,76 +263,6 @@ define(["require", "exports", "N/format", "N/query", "N/runtime", "../file-cabin
         if (!redirected.includes(`${DRAFT_DATA_ALIAS}.statements`)) {
             throw new index_js_1.ValidationError(`this template reads statement data from \`record\` (legacy layout); ${DRAFT_NOT_SUPPORTED}`);
         }
-    };
-    /** Applies `transform` to the code of matching FreeMarker constructs, leaving their string literals and all other text unchanged. */
-    const rewriteConstructCode = (source, applies, transform) => {
-        let rewritten = '';
-        let copiedUpTo = 0;
-        for (const construct of findConstructs(source)) {
-            if (!applies(construct.kind))
-                continue;
-            const parts = source.slice(construct.start, construct.end).split(STRING_LITERAL);
-            rewritten += source.slice(copiedUpTo, construct.start) + parts.map((part, index) => (index % 2 === 0 ? transform(part) : part)).join('');
-            copiedUpTo = construct.end;
-        }
-        return rewritten + source.slice(copiedUpTo);
-    };
-    const codeSegments = (constructText) => constructText.split(STRING_LITERAL).filter((_part, index) => index % 2 === 0);
-    /**
-     * FreeMarker tags, macro calls, square-bracket tags, interpolations and comments, in order. A tag ends
-     * at its closer only outside string literals and brackets, as FreeMarker reads `<#if (x > 0)>`.
-     */
-    const findConstructs = (source) => {
-        const constructs = [];
-        const opener = new RegExp(CONSTRUCT_OPENER.source, 'g');
-        for (let match = opener.exec(source); match !== null; match = opener.exec(source)) {
-            const kind = constructKindOf(match[0]);
-            const end = kind === 'comment'
-                ? endOfComment(source, match.index)
-                : endOfTag(source, match.index + match[0].length, CONSTRUCT_CLOSERS[kind]);
-            constructs.push({ kind, start: match.index, end });
-            opener.lastIndex = end;
-        }
-        return constructs;
-    };
-    const constructKindOf = (openerText) => {
-        if (openerText === '<#--')
-            return 'comment';
-        if (openerText === '${')
-            return 'interpolation';
-        if (openerText.startsWith('['))
-            return 'squareTag';
-        return openerText.includes('@') ? 'macro' : 'directive';
-    };
-    const endOfComment = (source, start) => {
-        const close = source.indexOf('-->', start + '<#--'.length);
-        return close === -1 ? source.length : close + '-->'.length;
-    };
-    const endOfTag = (source, from, closer) => {
-        let depth = 0;
-        let quote = null;
-        for (let position = from; position < source.length; position++) {
-            const character = source[position];
-            if (quote !== null) {
-                if (character === '\\')
-                    position++;
-                else if (character === quote)
-                    quote = null;
-            }
-            else if (character === '"' || character === '\'') {
-                quote = character;
-            }
-            else if (depth === 0 && character === closer) {
-                return position + 1;
-            }
-            else if ('([{'.includes(character)) {
-                depth++;
-            }
-            else if (')]}'.includes(character)) {
-                depth = Math.max(0, depth - 1);
-            }
-        }
-        return source.length;
     };
     // ============ Formatting ============
     const parseStatementDate = (value, field) => {

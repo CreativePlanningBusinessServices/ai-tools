@@ -13,6 +13,8 @@
         <path>~/FileCabinet/SuiteScripts/CreativePlanning/netsuite_modules/pdf-template/label-data.js</path>
         <path>~/FileCabinet/SuiteScripts/CreativePlanning/netsuite_modules/pdf-template/freemarker-literal.js</path>
         <path>~/FileCabinet/SuiteScripts/CreativePlanning/netsuite_modules/pdf-template/gl-data.js</path>
+        <path>~/FileCabinet/SuiteScripts/CreativePlanning/netsuite_modules/pdf-template/billable-lines.js</path>
+        <path>~/FileCabinet/SuiteScripts/CreativePlanning/netsuite_modules/pdf-template/freemarker-constructs.js</path>
     </files>
     <objects>
         <path>~/Objects/Scripts/RESTlet/customscript_cp_saved_search_rl.xml</path>
