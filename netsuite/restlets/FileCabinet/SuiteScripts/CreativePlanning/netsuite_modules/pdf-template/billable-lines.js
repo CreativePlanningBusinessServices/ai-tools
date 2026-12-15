@@ -57,7 +57,9 @@ define(["require", "exports", "N/query", "./freemarker-constructs.js", "./freema
     const buildAssigns = (billedSublists, listColumns, lineTexts, autoEscapes) => {
         const overrides = buildLineOverrides(listColumns);
         const billedLines = billedSublists.map((sublist) => `record.${sublist.sublistId}?filter(line -> line.apply)?map(line -> line + ${overrides})`);
-        return `<#assign ${LINE_TEXTS} = ${(0, freemarker_literal_js_1.toFreemarkerLiteral)(lineTexts, { autoEscapes, breakLines: () => false })}>`
+        // NetSuite's own text fields reach a template with & < > escaped and quotes as typed (SB2 probe 2026-12-15: a
+        // customer name with & was four characters longer than in SuiteQL, one with ' or " the same length), so names do too.
+        return `<#assign ${LINE_TEXTS} = ${(0, freemarker_literal_js_1.toFreemarkerLiteral)(lineTexts, { autoEscapes, escapeQuotes: false, breakLines: () => false })}>`
             // An id reaches the template as text or as a number, and a number's ?string would add thousands separators.
             + `<#function ${LINE_TEXT_FUNCTION} field value fallback><#return (${LINE_TEXTS}[field][value?is_number?then(value?c, value?string)])!fallback></#function>`
             + `<#assign ${MERGED_ITEMS} = ${['record.item', ...billedLines].join(' + ')}>`;

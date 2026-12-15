@@ -36,7 +36,7 @@ define(["require", "exports", "N/query", "../file-cabinet/index.js", "./freemark
         line_creditamount: 'record.base_currency_iso',
     };
     const injectGlImpact = (source, data) => {
-        const options = { autoEscapes: (0, freemarker_literal_js_1.templateAutoEscapes)(source), breakLines: () => false };
+        const options = { autoEscapes: (0, freemarker_literal_js_1.templateAutoEscapes)(source), escapeQuotes: true, breakLines: () => false };
         const assigns = `<#assign record = ${(0, freemarker_literal_js_1.toFreemarkerLiteral)(data.record, options)}><#assign label = ${(0, freemarker_literal_js_1.toFreemarkerLiteral)(data.label, options)}>`;
         const injected = (0, freemarker_literal_js_1.injectAfterBody)(source, assigns, exports.GL_IMPACT_BODY_REFUSAL);
         const captioned = replaceFieldCaptions(injected);

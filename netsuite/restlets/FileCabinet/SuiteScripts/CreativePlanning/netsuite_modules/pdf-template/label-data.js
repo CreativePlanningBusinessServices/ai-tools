@@ -38,7 +38,7 @@ define(["require", "exports", "N/query", "../file-cabinet/index.js", "./freemark
     const injectLabels = (source, rows, startLabel) => {
         if (!readsRecords(source))
             throw new index_js_1.ValidationError(exports.LABEL_RECORDS_REFUSAL);
-        const options = { autoEscapes: (0, freemarker_literal_js_1.templateAutoEscapes)(source), breakLines: (field) => ADDRESS_FIELDS.includes(field) };
+        const options = { autoEscapes: (0, freemarker_literal_js_1.templateAutoEscapes)(source), escapeQuotes: true, breakLines: (field) => ADDRESS_FIELDS.includes(field) };
         const assigns = `<#assign records = ${(0, freemarker_literal_js_1.toFreemarkerLiteral)(rows, options)}><#assign startlabel = ${startLabel}>`;
         const injected = (0, freemarker_literal_js_1.injectAfterBody)(source, assigns, exports.LABEL_BODY_REFUSAL);
         const captioned = replaceCaptions(injected);
