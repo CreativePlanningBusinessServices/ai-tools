@@ -71,11 +71,14 @@ else
     [ -z "$print_type" ] || awk -v printType="$print_type" -f "$script_dir/pdf-roots.awk" "$input_file" >> "$findings"
   fi
   cat "$work/data.tsv" "$macros" > "$work/bfo-data.tsv"
-  awk -v mergedInput="$merged" -v declarationAfterFreemarker="$(cat "$work/declaration-after-freemarker" 2>/dev/null)" -f "$script_dir/pdf-bfo.awk" "$work/bfo-data.tsv" "$stripped" >> "$findings"
+  # The FreeMarker pass blanks ${nsfont.NotoSansCJKsc_Regular}, so the font link is looked for in the input itself.
+  cjk_font_linked=0; grep -q 'NotoSansCJK' "$input_file" && cjk_font_linked=1
+  # LC_ALL=C: the CJK check matches UTF-8 byte sequences, and awk's \ddd escapes only match bytes in the C locale.
+  LC_ALL=C awk -v mergedInput="$merged" -v cjkFontLinked="$cjk_font_linked" -v declarationAfterFreemarker="$(cat "$work/declaration-after-freemarker" 2>/dev/null)" -f "$script_dir/pdf-bfo.awk" "$work/bfo-data.tsv" "$stripped" >> "$findings"
   # <head>/<body> and table nesting are checked on the copy xmllint reads (one branch); after a FreeMarker syntax error
   # that copy can't be trusted.
   structure_copy="$xml_copy"; [ -f "$work/corrupt" ] && structure_copy="$stripped"
-  awk -v mergedInput="$merged" -v structureOnly=1 -f "$script_dir/pdf-bfo.awk" "$work/bfo-data.tsv" "$structure_copy" >> "$findings"
+  LC_ALL=C awk -v mergedInput="$merged" -v structureOnly=1 -f "$script_dir/pdf-bfo.awk" "$work/bfo-data.tsv" "$structure_copy" >> "$findings"
 
   # XML pass: xmllint reads the branch-blanked copy behind a one-line prolog. Entity errors are all reported; for
   # structure only the first error is, since libxml2 cascades after it.

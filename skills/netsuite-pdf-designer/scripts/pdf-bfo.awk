@@ -40,10 +40,12 @@ function check_value(property, value, offset, inline,   keyword, known, effect, 
   value = tolower(value); sub(/!important/, "", value); keyword = trim(value); sub(/[ \t\r\n,].*/, "", keyword)
   known = (property, keyword) in valueStatus
   if (known && valueStatus[property, keyword] == "supported") { }
-  else if (known && property == "position" && keyword == "absolute") {
-    # Sandbox probes: absolute fails the render only on a direct child of <body>; nested anywhere else it renders.
-    if (!inline) report("WARN", offset, "bfo.position", "position:absolute in a <style> rule: selectors are not matched, so make sure no element it applies to sits directly inside <body> (that fails the render)")
-    else if (stackSize && stack[stackSize] == "body") report("ERROR", offset, "bfo.position", "position:absolute on a direct child of <body> fails the render (UNEXPECTED_ERROR); put it inside a block or table cell, or use a background macro")
+  else if (known && property == "position" && (keyword == "absolute" || keyword == "fixed")) {
+    # Sandbox probes: both fail the render only on a direct child of <body>; nested anywhere else absolute renders
+    # against its parent and fixed renders in the wrong place.
+    if (!inline) report("WARN", offset, "bfo.position", "position:" keyword " in a <style> rule: selectors are not matched, so make sure no element it applies to sits directly inside <body> (that fails the render)" (keyword == "fixed" ? "; anywhere else it renders but is misplaced" : ""))
+    else if (stackSize && stack[stackSize] == "body") report("ERROR", offset, "bfo.position", "position:" keyword " on a direct child of <body> fails the render (UNEXPECTED_ERROR); put it inside a block or table cell, or use a background macro")
+    else if (keyword == "fixed") report("WARN", offset, "bfo.position", "position:fixed inside a block or table cell renders but is misplaced; for a fixed spot on the page use a background macro")
   } else if (known) {
     effect = valueEffect[property, keyword]
     report(severity_of(effect), offset, "bfo.css-value", property ":" keyword " is " valueStatus[property, keyword] " in BFO (" effect ")")
@@ -92,7 +94,7 @@ function check_stylesheet(text,   comment, start, match_at, ch, prelude, at_rule
     start += closing_brace
   }
 }
-function process_tag(   name, name_length, junk_at, self_closing, depth, status, check_attributes, scan, scan_base, attribute_start, attribute_length, attribute, equals, attribute_name, quote_at, attribute_value, value_offset, attribute_status) {
+function process_tag(   name, name_length, junk_at, self_closing, depth, status, check_attributes, scan, scan_base, attribute_start, attribute_length, attribute, equals, attribute_name, quote_at, attribute_value, value_offset, attribute_status, barcode_type, barcode_value, barcode_value_offset) {
   chunkText = tagText; chunkLine = tagLine; chunkCol = tagCol
   if (tagText ~ /^<\?xml[ \t\r\n]/) { if ((tagLine == 1 && tagCol == 1) || tagLine == declarationAfterFreemarker) sawDeclaration = 1; return }
   if (tagText ~ /^<!DOCTYPE/) {
@@ -153,10 +155,13 @@ function process_tag(   name, name_length, junk_at, self_closing, depth, status,
       else if (attribute_status != "supported") report(severity_of(attributeEffect[name, attribute_name]), attribute_offset, "bfo.attribute", "<" name " " attribute_name "> is " attribute_status " in BFO (" attributeEffect[name, attribute_name] ")")
     }
     if (name == "link" && attribute_name == "type" && attribute_value == "font") hasFontLink = 1
+    if (name == "barcode" && attribute_name == "codetype") barcode_type = tolower(attribute_value)
+    if (name == "barcode" && attribute_name == "value") { barcode_value = attribute_value; barcode_value_offset = value_offset }
     if (attribute_name == "style") check_declarations(attribute_value, value_offset, 1)
     else if (attribute_name in cssStatus || (name == "img" && attribute_name == "src")) check_value(attribute_name, attribute_value, attribute_offset, 1)
   }
   sub(/\/?[ \t\r\n]*>$/, "", scan); check_tag_gap(scan, scan_base + 1, name)
+  if (barcode_value_offset) check_barcode_value(barcode_type, barcode_value, barcode_value_offset)
   if (self_closing) return
   stack[++stackSize] = name; divTextReported[stackSize] = 0
   if (name == "style") { inStyle = 1; styleText = ""; locate(length(tagText) + 1); styleLine = foundLine; styleCol = foundCol }
@@ -171,6 +176,32 @@ function report_tag_text(text, offset, name,   hint) {
   if (length(text) > 40) text = substr(text, 1, 37) "..."
   report("ERROR", offset, "xml.tag-text", "\"" text "\" inside the <" name "> tag is not a name=\"value\" attribute, so the XML does not parse; NetSuite fails the render" hint)
 }
+# Sandbox probes (2026-12-15): each value reported here failed the render with UNEXPECTED_ERROR. Lengths above the
+# ones named rendered or were not tried, postnet took letters, and upca's check digit was not tried.
+function check_barcode_value(code_type, value, offset,   minimum, problem, check_digit, shown) {
+  # A value the FreeMarker pass blanked (x's for ${…}, spaces for a directive) is only known at render time.
+  if (mergedInput != 1 && value ~ /xxx|    |[\t\r\n]/) return
+  if (code_type == "code39") {
+    if (value ~ /[a-z]/) problem = "has lower-case letters: code39 takes upper-case letters and digits"
+  } else if (code_type in barcodeDigits) {
+    minimum = barcodeDigits[code_type]
+    if (value !~ /^[0-9]*$/) problem = "is not all digits"
+    else if (length(value) < minimum) problem = "has " length(value) " digits"
+    else if (code_type ~ /^ean/ && length(value) == minimum + 1) {
+      check_digit = ean_check_digit(substr(value, 1, minimum))
+      if (substr(value, minimum + 1) + 0 != check_digit) problem = "ends in the wrong check digit (it should be " check_digit ")"
+    }
+    if (problem != "") problem = problem ": " code_type " takes " barcodeAccepts[code_type]
+  }
+  if (problem == "") return
+  shown = length(value) > 40 ? substr(value, 1, 37) "..." : value
+  report("ERROR", offset, "bfo.barcode-value", code_type " value \"" shown "\" " problem "; NetSuite fails the render with the opaque UNEXPECTED_ERROR")
+}
+function ean_check_digit(digits,   position, weight, total) {
+  weight = 3; total = 0
+  for (position = length(digits); position >= 1; position--) { total += weight * substr(digits, position, 1); weight = 4 - weight }
+  return (10 - total % 10) % 10
+}
 function in_macro(at_line, at_col,   range) {
   for (range = 1; range <= macroCount; range++)
     if ((at_line > macroStartLine[range] || (at_line == macroStartLine[range] && at_col > macroStartCol[range])) \
@@ -178,8 +209,13 @@ function in_macro(at_line, at_col,   range) {
   return 0
 }
 function start_document(name) { documents++; documentDepth = (rootName == "pdfset"); documentName[documents] = name; documentLine[documents] = tagLine; documentCol[documents] = tagCol }
-function handle_text(text, at_col,   lead) {
+function handle_text(text, at_col,   lead, character) {
   if (inStyle) { styleText = styleText text; return }
+  # UTF-8 bytes of U+3040–U+30FF (kana), U+3400–U+9FFF (Han) and U+AC00–U+D7AF (Hangul); awk here reads bytes.
+  if (!cjkFontLinked && !cjkLine && match(text, /\343[\201-\203\220-\277][\200-\277]|[\344-\351][\200-\277][\200-\277]|\352[\260-\277][\200-\277]|[\353\354][\200-\277][\200-\277]|\355[\200-\235][\200-\277]|\355\236[\200-\257]/)) {
+    cjkLine = FNR; cjkCol = at_col + RSTART - 1; character = substr(text, RSTART, 2)
+    cjkFont = character ~ /^\343[\201-\203]/ ? "NotoSansCJKjp" : (character ~ /^[\352-\355]/ ? "NotoSansCJKkr" : "NotoSansCJKsc")
+  }
   if (stackSize && stack[stackSize] == "div" && !divTextReported[stackSize] && (lead = match(text, /[^ \t\r\n]/))) {
     chunkText = text; chunkLine = FNR; chunkCol = at_col; divTextReported[stackSize] = 1
     report("WARN", lead, "netsuite.div-text", "text directly inside <div> is not drawn; wrap it in <p>, <span> or a table cell")
@@ -192,6 +228,10 @@ BEGIN {
   tableParent["td"] = tableParent["th"] = "tr"; tableParentText["td"] = tableParentText["th"] = "<tr>"
   tableParent["thead"] = tableParent["tbody"] = tableParent["tfoot"] = "table"
   tableParentText["thead"] = tableParentText["tbody"] = tableParentText["tfoot"] = "<table>"
+  barcodeDigits["ean13"] = 12; barcodeAccepts["ean13"] = "12 digits, or 13 with a correct check digit"
+  barcodeDigits["upca"] = 11; barcodeAccepts["upca"] = "11 or 12 digits"
+  barcodeDigits["ean8"] = 7; barcodeAccepts["ean8"] = "7 digits, or 8 with a correct check digit"
+  barcodeDigits["code25"] = 0; barcodeAccepts["code25"] = "digits only"
 }
 FNR == NR {
   if ($1 == "E") { elementStatus[$2] = $3; elementEffect[$2] = $4 }
@@ -243,11 +283,17 @@ END {
   if (!rootName) report("ERROR", 1, "envelope.root", "no root element; it must be <pdf> or <pdfset>")
   for (document = 1; document <= documents; document++) {
     chunkLine = documentLine[document]; chunkCol = documentCol[document]
-    if (headCount[document] != 1) report("ERROR", 1, "envelope.head", "<" documentName[document] "> needs exactly one <head> (found " headCount[document] + 0 ")")
+    # Sandbox probe (2026-12-15): a template with no <head> renders.
+    if (headCount[document] > 1) report("ERROR", 1, "envelope.head", "<" documentName[document] "> may hold only one <head> (found " headCount[document] ")")
+    else if (!headCount[document]) report("WARN", 1, "envelope.head", "<" documentName[document] "> has no <head>; NetSuite renders it, but font links, styles and header and footer macros need one")
     if (bodyCount[document] != 1) report("ERROR", 1, "envelope.body", "<" documentName[document] "> needs exactly one <body> (found " bodyCount[document] + 0 ")")
   }
   if (documents && !hasFontLink) {
     chunkLine = headLine ? headLine : documentLine[1]; chunkCol = headLine ? headCol : documentCol[1]
     report("WARN", 1, "netsuite.nsfont", "no nsfont <link type=\"font\"> in <head>; add <link name=\"NotoSans\" type=\"font\" subtype=\"truetype\" src=\"${nsfont.NotoSans_Regular}\" ... bytes=\"2\"/> so non-Latin text renders")
+  }
+  if (cjkLine) {
+    chunkLine = cjkLine; chunkCol = cjkCol
+    report("WARN", 1, "netsuite.cjk-font", "CJK text, but no NotoSansCJK font is linked: NotoSans has no CJK glyphs, so NetSuite drops these characters without an error; add <link name=\"" cjkFont "\" type=\"font\" subtype=\"opentype\" src=\"${nsfont." cjkFont "_Regular}\" src-bold=\"${nsfont." cjkFont "_Bold}\" bytes=\"2\"/> to <head> (NotoSansCJKsc, tc, jp or kr) and list it in font-family")
   }
 }

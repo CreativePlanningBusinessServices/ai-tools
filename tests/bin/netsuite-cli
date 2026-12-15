@@ -1,8 +1,10 @@
 #!/usr/bin/env bash
 # Test double for netsuite-cli used by verify.test.sh. STUB_MODE picks the account's state:
 #   ok (default) | missing-script | mismatch | auth-fail | standard-only
+# STUB_LOG, when set, receives one line of argv per call (sdf-template.test.sh reads it).
 mode="${STUB_MODE:-ok}"
 args="$*"
+[ -z "${STUB_LOG:-}" ] || echo "$args" >> "$STUB_LOG"
 if [ "$mode" = auth-fail ]; then
   echo '{"kind":"auth","message":"token rejected for account alias"}' >&2
   exit 3

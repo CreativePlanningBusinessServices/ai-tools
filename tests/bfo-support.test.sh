@@ -55,6 +55,7 @@ assert_eq "$(jq -r '.css.display.valueEffects.flex' "$data")" ignored "display:f
 assert_eq "$(jq -r '.css.display.valueEffects.grid' "$data")" ignored "display:grid is ignored (sandbox probe)"
 assert_eq "$(jq -r '.css["border-radius"].effect' "$data")" ignored "border-radius is ignored (sandbox probe)"
 assert_eq "$(jq -r '.css.position.valueEffects.absolute' "$data")" breaks "position:absolute breaks the render (sandbox probe)"
+assert_eq "$(jq -r '.css.position.values.fixed + " " + .css.position.valueEffects.fixed' "$data")" "partial breaks" "position:fixed is partial: it breaks the render only directly inside <body> (sandbox probe)"
 assert_eq "$(jq -r '.entityStatus.nbsp.status + " " + .entityStatus.nbsp.source' "$data")" "supported netsuite-probe-2026-10" "nbsp works (a production invoice template)"
 for element in pdf pdfset html head body macrolist macro pbr pagenumber totalpages barcode link table thead tbody tfoot tr td th img div p span br ul ol li; do
   assert_eq "$(jq -r --arg el "$element" '.elements | has($el)' "$data")" true "element <$element> is listed"

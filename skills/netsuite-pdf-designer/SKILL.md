@@ -69,8 +69,13 @@ the alias is wrong; stop and check it rather than linking a guessed host.
 - A missing field (`${record.nosuchfield}`) renders as an empty string, silently. A broken
   FreeMarker construct (unclosed `<#if>`, unknown `?built-in`) fails with `UNEXPECTED_ERROR` and no
   detail, which the RESTlet translates into a hint to run the validator. So do a `<tr>` or `<td>`
-  outside its `<table>` or `<tr>`, `position:absolute` directly inside `<body>`, and
-  `position:fixed`. Malformed XML usually comes back with a clear "Error Parsing XML" message.
+  outside its `<table>` or `<tr>`, `position:absolute` or `position:fixed` directly inside `<body>`,
+  and a barcode value its code type can't encode. Malformed XML usually comes back with a clear
+  "Error Parsing XML" message, as does a printed string literal with a bare `&`.
+- Other FreeMarker **runtime** mistakes don't fail at all: an out-of-range index, a division by
+  zero, `?number` on text and a missing `<#include>` each print nothing, and `x!"default"` never
+  fires on a record field (`references/freemarker.md` → Null safety). A blank or a wrong total is
+  the only sign, so read the preview.
 - Unsupported tags and CSS that parse (`display:flex`, `grid`, `border-radius`, `rem`) are ignored
   silently. `scripts/pdf-validate.sh` catches these, plus FreeMarker structure and XML errors.
 - A draft render of a template's own source gives the same PDF as the saved render, so draft
@@ -83,6 +88,8 @@ the alias is wrong; stop and check it rather than linking a guessed host.
 Bodyless GET returns a JSON **string** (NetSuite quirk; `restlet call` parses it). Caller mistakes
 come back as `{"error": "…"}` (unknown keys are rejected, naming the allowed ones); NetSuite
 failures pass through with their message, except `UNEXPECTED_ERROR` during a render (see above).
+Ids and `limit` may be JSON numbers or digit strings (`"456"`); `native` must be JSON `true`, so a
+`"true"` string can't switch modes by accident. `printType` is matched without regard to case.
 
 ### GET `?id=<n>` or `?scriptid=<CUSTTMPL_…|STDTMPL…>` — describe + source
 
@@ -97,7 +104,8 @@ rl --method GET --param id=123 > "$SP/get-123.json" \
   "tranType": "CustInvc", "isPreferred": false, "isInactive": false, "isStandard": false, "source": "<?xml…" }
 ```
 
-Exactly one of `id` / `scriptid`. Pass only the numeric id, never the `pdftemplate.nl` URL.
+Exactly one of `id` / `scriptid`. Pass only the numeric id, never the `pdftemplate.nl` URL. The
+`scriptid` lookup ignores case.
 
 ### POST — render
 
@@ -124,18 +132,35 @@ rl --method POST --data @"$SP/raw.json"   # raw BFO XML, no data: {"xml": "<?xml
   `salesorder`, `PurchOrd` → `purchaseorder`, `CashSale` → `cashsale`, `Estimate` → `estimate`,
   `VendBill` → `vendorbill`, `Check` → `check`). `source` makes it a draft; `templateId` alongside
   it is accepted and ignored.
+  - **Billable time, expenses and items** (an invoice that bills a project): NetSuite's own print
+    lists them in `record.item` after the items, but a loaded record keeps them on the `time`,
+    `expcost` and `itemcost` sublists. When the transaction has such lines and the template reads
+    `record.item`, the RESTlet points its copy of the source at a merged list (`record.item` plus
+    the billed lines, as the record's own line objects, so amounts, dates and `@label` captions
+    are NetSuite's) and overrides what the print fills differently: item and job names, decimal
+    hours in `quantity`, an expense's memo as its `description`, and the names of the list columns
+    (`custcol_…`) the template reads. The result is `"approximate": true`; `adaptations` gives the
+    counts (`billable lines added to record.item: 11 expense, 307 time`) and the list columns
+    named, and `notes` says lines billed on the same day can print in another order than
+    NetSuite's. Compared in SB2 (2026-12-15) on a 320-line project invoice, a draft of the form's
+    own template matched the native print's text line for line apart from that order. A native
+    render (`native: true`) is the reference. Not merged: a square-bracket (`[#ftl]`) template.
   - **Custom records** use the same body: `type` is any record type `record.load` accepts, custom
     record script ids included (`{"type": "customrecord_cp_example", "id": 10}`). `${record@title}`
     prints the record type's name. NetSuite's own errors pass through: "The record type [X] is
     invalid." or "That record does not exist."
 - **Search**: `searchId` (required: a saved search's internal id or script id), `limit` (default
-  50, at most 1000) and `resultsAlias` (default `results`, the name the template lists over:
-  `<#list results as result>`), with `templateId` / `scriptId` (saved) or `source` (draft). The
+  50; a whole number from 1 to 1000, anything else is refused, not clamped) and `resultsAlias`
+  (default `results`, the name the template lists over: `<#list results as result>`), with
+  `templateId` / `scriptId` (saved) or `source` (draft). The alias must be the name the template
+  reads: when the source never mentions it, the PDF is blank and `notes` says so, naming what the
+  template does list. `record`, `companyInformation`, `user`, `preferences`, `nsfont` and
+  `subsidiary` are refused as aliases, because NetSuite fills those names itself. The
   RESTlet loads the saved search, takes its first `limit` rows and renders the template against
   them. This is the same render path a script printing the search uses, so the preview is exact.
   `record` in the response is `{"searchId": …, "searchType": "customer", "resultCount": 50,
-  "truncated": true}`; `truncated` means the search had more rows than were shown. `record` is not
-  accepted.
+  "truncated": true}`; `truncated` means the search had more rows than were shown (exact, also at
+  the 1000-row maximum). `record` is not accepted.
 - **Native** (`"native": true`, JSON `true` only): NetSuite's own print through a form, with no
   template in the body (`templateId`, `scriptId` and `source` are refused); `mode` is `native`.
   - Transactions: `record` plus an optional `formId` (without it, the record's own form decides,
@@ -153,6 +178,10 @@ rl --method POST --data @"$SP/raw.json"   # raw BFO XML, no data: {"xml": "<?xml
     that NetSuite prints the account's preferred BOM template, or its basic layout when none is set
     (a demo account printed "Bill Of Materials" with an Inventory Detail column and no page
     numbers). Sample: `SELECT id, tranid FROM transaction WHERE type = 'WorkOrd' ORDER BY id DESC FETCH FIRST 5 ROWS ONLY`.
+    An account with no work orders (Creative Planning's own have none) can't preview a BOM in any
+    mode: say so, and ask for an account that has them (a manufacturing sandbox or demo). Reading,
+    validating and saving a BOM template still work. The `templateId` 22 and work order id in the
+    examples above come from another account.
   - A form that isn't set to an advanced template prints NetSuite's basic layout, so a native
     render shows what the form prints, not necessarily the template being edited.
   - When NetSuite prints its basic layout, its HTML mode returns a NetSuite web page instead of BFO
@@ -162,7 +191,8 @@ rl --method POST --data @"$SP/raw.json"   # raw BFO XML, no data: {"xml": "<?xml
   draft render the template with the sales order as `record`.
 - **Packing slip** (`PACKINGSLIP`): `record` is an `itemfulfillment` (loaded as `record`, its
   created-from sales order as `salesorder`) or a `salesorder` alone, which stands in for the
-  fulfillment and makes the result `"approximate": true`. A fulfillment with no created-from sales
+  fulfillment and makes the result `"approximate": true`, with a note that ship date, method and
+  tracking come from the order. A fulfillment with no created-from sales
   order is refused. `returnForm` is never supplied, so the template's return-form section stays
   hidden; when the source reads it, `notes` says so.
 - In picking tickets and packing slips, `${record@title}` would print the loaded record's type
@@ -171,7 +201,7 @@ rl --method POST --data @"$SP/raw.json"   # raw BFO XML, no data: {"xml": "<?xml
 - **Raw XML** (`{"xml": "<?xml…"}`, nothing else): renders BFO markup as is, with no record and no
   FreeMarker, through `render.xmlToPdf`; `mode` and `printType` are `raw` / `RAW`, `record` is
   `null`. The input must be an `<?xml …?>` document with a `<pdf>`, `<pdfset>` or `<html>` root
-  and no `<#`/`${` (use `source` for a template). Merged markup from a native transaction render
+  and no `<#`/`${` (FreeMarker is refused: send a template as `source` with a record). Merged markup from a native transaction render
   or a saved statement names its documents `<html>`, which `xmlToPdf` refuses, so the RESTlet
   renames them to `<pdf>` and lists `root: html → pdf` in `adaptations`; `pdf-validate.sh --merged`
   accepts either form.
@@ -235,7 +265,8 @@ rl --method POST --data @"$SP/raw.json"   # raw BFO XML, no data: {"xml": "<?xml
   - **Saved**: `formId`, the id of an existing statement form that prints with the template, is
     required, and the form decides the template. SuiteQL has no table that lists transaction
     forms, so ask the user for the form id (Customization → Forms → Transaction Forms, type
-    Statement; the id is in the form's URL).
+    Statement; the id is in the form's URL). In Creative Planning's own accounts, production and
+    Sandbox 2, statement form **163** works (checked 2026-12-15); other accounts have their own ids.
     To tell which template a form prints, render it saved and compare the static text of its
     merged `xml` (captions, headings, footer lines, with the `${…}` values left out) with the source
     of each `STATEMENT` template (GET them by id): the one whose fixed lines all appear is the
@@ -254,7 +285,7 @@ rl --method POST --data @"$SP/raw.json"   # raw BFO XML, no data: {"xml": "<?xml
           | { "searchId": "customsearch_…", "searchType": "customer", "resultCount": 50, "truncated": false }
           | { "labelCount": 2, "startLabel": 1 } | null,
   "pdf": "<base64>", "pdfBytes": 41318, "xml": "<merged BFO markup>" | null,
-  "approximate": true,                     // draft statements; a packing slip from a sales order; labels; saved/draft GL impact and BOM
+  "approximate": true,                     // draft statements; a packing slip from a sales order; labels; saved/draft GL impact and BOM; a transaction with billable lines merged in
   "notes": ["returnForm isn't supplied…"], // what isn't previewed or was rebuilt, and why xml is null
   "adaptations": ["title: Packing Slip"] } // what the RESTlet changed on its copy of the source
 ```
@@ -438,6 +469,8 @@ Restore = step 6 with the backup's contents as the draft:
    bash "$PD/scripts/pdf-validate.sh" --merged "$SP/merged-123.xml"        # markup FreeMarker produced
    ```
    then write the PDF as in step 4 (mode `draft`) and re-send it. Say in one line what changed.
+   Keep `$SP/render-123.json` from the last draft render as it is: saving (steps 6 and 8) hands it
+   to `sdf-template.sh mark-rendered` as the proof that this draft rendered.
    Keep the FreeMarker out of the conversation; name changes in plain words. Point out blanks that
    come from the sample record (no ship-to, no PO number) rather than the template, so they aren't
    "fixed" in the wrong place. When the user marks up the PDF, find the marked element in the
@@ -451,13 +484,20 @@ Restore = step 6 with the backup's contents as the draft:
    the envelope, FreeMarker structure, an unknown `?built-in` (`freemarker.builtin`), XML (`xml.*`;
    `xml.tag-text` is text such as a `{TOKEN}` inside a tag, and XML structure errors come one at a
    time, so run the validator again after fixing one), a table element outside its parent
-   (`bfo.table`), `position:absolute` directly inside `<body>` (`bfo.position`), and CSS that
-   breaks the render (`bfo.css-value … (breaks)`, e.g. `position:fixed`). `WARN` means BFO ignores
+   (`bfo.table`), `position:absolute` or `position:fixed` directly inside `<body>`
+   (`bfo.position`), a printed FreeMarker string literal with a bare `&` or a stray `<`
+   (`freemarker.string-markup`: write `&amp;` or `&lt;` in the literal), a literal barcode value
+   its code type can't encode (`bfo.barcode-value`), and CSS that breaks the render
+   (`bfo.css-value … (breaks)`). `WARN` means BFO ignores
    or only partly supports something (`bfo.css`, `bfo.css-value`, `bfo.unit`, `bfo.attribute`),
    may drop an element it doesn't know (`bfo.element`: check the PDF), text in a `<div>` won't draw
-   (`netsuite.div-text`), an absolute position in a `<style>` rule couldn't be checked
-   (`bfo.position`), non-Latin text needs the nsfont link (`netsuite.nsfont`), or an image may not
-   load (`netsuite.image-http`, `netsuite.image-host`). `freemarker.loop-variable` is a loop
+   (`netsuite.div-text`), an absolute or fixed position in a `<style>` rule couldn't be checked, or
+   `position:fixed` inside a cell or block renders misplaced (`bfo.position`), there is no `<head>`
+   (`envelope.head`), non-Latin text needs the nsfont link (`netsuite.nsfont`), CJK text has no
+   NotoSansCJK font and would be dropped (`netsuite.cjk-font`), square-bracket FreeMarker such as
+   `[#if …]` would print as text (`freemarker.square-syntax`), a string literal prints a tag it
+   doesn't close (`freemarker.string-markup`), or an image may not load (`netsuite.image-http`,
+   `netsuite.image-host`). `freemarker.loop-variable` is a loop
    variable no enclosing `<#list>` or `<#items>` binds, usually `item_index` or `item?counter` left
    behind after renaming `as item` to `as component`: NetSuite renders it without an error but
    silently drops what it guards (a table header, say), so rename it to match the loop. `netsuite.roots` (only with `--printtype`)
@@ -466,10 +506,16 @@ Restore = step 6 with the backup's contents as the draft:
    before rendering or saving. A clean or WARN-only result is not proof:
    the draft render is the test. Apply fixes only once the user agrees.
 6. **Save** an existing custom template, only after an explicit yes that names the account
-   ("save to <alias>"). Production is written only when the user names production for this save.
+   ("save to <alias>"). **A production account always gets one more question first**, even when
+   the request named production: state the account, the scriptid and whether this is an Update or
+   a Create, and wait for the yes ("Save CUSTTMPL_X to production 1234567 as an Update?"). A
+   request to save a template "to production" that exists only in the sandbox is a Create there
+   (see "Copying a template to another account" under step 8), so say that in the question.
    For previewable print types (transactions, statements), save only a draft whose most recent
    draft render succeeded. Never save after an `{error}` render without telling the user and
-   getting their yes.
+   getting their yes. `sdf-template.sh` enforces this with a render receipt: `mark-rendered`
+   records the draft only when its render response has a `pdf` and no `error`, and `deploy`
+   refuses a staged source that isn't byte for byte that draft.
    - **SuiteCloud auth id** for that account: `suitecloud account:manageauth --list`, then
      `suitecloud account:manageauth --info <authid>` on each listed id; its Account ID must equal
      the alias's `accountId` (`netsuite-cli account list`). Some CLI versions list browser-login ids
@@ -482,6 +528,7 @@ Restore = step 6 with the backup's contents as the draft:
    ```bash
    bash "$PD/scripts/sdf-template.sh" init <authid> "$PROJ"          # once per account; reuses an existing one
    rl --method PUT --data '{"id": 123}' > "$SP/backup-123.json"     # backup first, always
+   bash "$PD/scripts/sdf-template.sh" mark-rendered "$PROJ" CUSTTMPL_EXAMPLE_INVOICE "$SP/pdf-draft-123.xml" "$SP/render-123.json"   # step 5's last draft render of this draft
    bash "$PD/scripts/sdf-template.sh" stage "$PROJ" CUSTTMPL_EXAMPLE_INVOICE "$SP/pdf-draft-123.xml" --base "$SP/pdf-base-123.xml"
    bash "$PD/scripts/sdf-template.sh" deploy "$PROJ" CUSTTMPL_EXAMPLE_INVOICE --expect Update --authid <authid>
    rl --method GET --param id=123 > "$SP/get-123.json" && jq -j .source "$SP/get-123.json" | cmp - "$SP/pdf-draft-123.xml"
@@ -489,7 +536,11 @@ Restore = step 6 with the backup's contents as the draft:
    `--authid` is the auth id of the account the user named; `deploy` refuses when `project.json`
    targets any other, when nothing is staged for that scriptid (a refused `stage` or `create`
    leaves nothing), when the staged source has a validator ERROR (it validates again, so an edit
-   after `stage` is caught), or when the dry run shows anything but `Update` of that one scriptid.
+   after `stage` is caught), when the staged source has no matching render receipt, or when the
+   dry run shows anything but `Update` of that one scriptid. An edit after the render needs a new
+   draft render and a new `mark-rendered`. `deploy --unrendered` skips the receipt: use it only
+   for a print type with no preview (a Print Checks batch layout; a `PRICELIST` template is exempt
+   without the flag), and tell the user the template was saved unrendered.
    `stage` refuses a draft with a validator ERROR, and refuses when the template changed in
    NetSuite since the base was read: re-read it, merge, and try again (`--force` only if the user
    says to overwrite). Neither can see a WARN-level fault that fails the render, which is why the
@@ -512,20 +563,29 @@ Restore = step 6 with the backup's contents as the draft:
    transaction and custom-record drafts against a sample (step 5, no `templateId`), statement drafts
    with step 3's body, and saved-search drafts with `source` and a `searchId`. Then, after an
    explicit yes naming the account:
-   Find the auth id and `init` the project as in step 6 (production only when the user names it for
-   this create).
+   Find the auth id and `init` the project as in step 6 (for production, ask step 6's
+   confirmation question first, naming this as a Create).
    ```bash
-   bash "$PD/scripts/sdf-template.sh" create "$PROJ" custtmpl_cp_example_invoice "$SP/pdf-draft-new.xml" --title "Example Invoice" --printtype TRANSACTION --trantype CUSTINVC
+   bash "$PD/scripts/sdf-template.sh" mark-rendered "$PROJ" custtmpl_cp_example_invoice "$SP/pdf-draft-new.xml" "$SP/render-new.json"   # the draft's last render response
+   bash "$PD/scripts/sdf-template.sh" create "$PROJ" custtmpl_cp_example_invoice "$SP/pdf-draft-new.xml" --title "Example Invoice" --printtype TRANSACTION --trantype CUSTINVC --account <alias>
    bash "$PD/scripts/sdf-template.sh" deploy "$PROJ" custtmpl_cp_example_invoice --expect Create --authid <authid>
    netsuite-cli suiteql --account <alias> "SELECT id FROM advancedpdftemplate WHERE UPPER(scriptid) = 'CUSTTMPL_CP_EXAMPLE_INVOICE'"
    ```
    The scriptid is `custtmpl_` plus lowercase letters, digits and underscores; agree on it and the
-   title with the user. `--trantype` is the upper-cased `tranType` (`CUSTINVC`); leave it out for
+   title with the user. `--account <alias>` (optional) makes `create` ask that account first and
+   refuse a scriptid it already has, which is an edit (step 6), not a create. `deploy` wants the
+   render receipt here too (step 6). `--trantype` is the upper-cased `tranType` (`CUSTINVC`); leave it out for
    print types without one. For a custom copy of a standard template, add
    `--standard <its STDTMPL… scriptid>` (it varies by account; SuiteTax accounts end in `ST`).
    `create` always writes `preferred F`: **never make a template preferred** unless the user asks,
    because that changes what prints by default, and assigning templates to forms is a UI task.
    Then GET it, render once in saved mode, and link it (step 9).
+   **Copying a template to another account** (sandbox to production, or one client's account to
+   another) is a create in the target, never a save: `GET` the source in the account that has it,
+   validate it, preview it as a draft **in the target account** against a record there (field ids,
+   forms and logos differ between accounts), then `create` it in the target with the same or a new
+   scriptid, `--account <target alias>`, after a yes that names the target account. If the scriptid
+   already exists there, it is an edit of that template (step 6), with its own backup.
 9. **Link the record.** Every successful save or create ends with a clickable link to the
    template in the account it was written to:
    ```bash
@@ -540,7 +600,9 @@ Restore = step 6 with the backup's contents as the draft:
 
 - **`position:absolute` can't sit directly inside `<body>`**: there the render fails with the
   opaque `UNEXPECTED_ERROR`. Inside a table cell or a block it renders, placed against its parent.
-  `position:fixed` always fails. For a fixed spot on the page, use a background macro
+  `position:fixed` fails the same way on a direct child of `<body>`, inline or through a
+  `<style>` rule; inside a cell or a block it renders, but misplaced. For a fixed spot on the
+  page, use a background macro
   (`references/bfo.md`).
 - **Table elements nest strictly**: `<tr>` directly inside `<table>`, `<thead>`, `<tbody>` or
   `<tfoot>`, cells directly inside `<tr>`. A stray one fails the render with `UNEXPECTED_ERROR`.
@@ -550,7 +612,14 @@ Restore = step 6 with the backup's contents as the draft:
   suspect this root.
 - Images need absolute, publicly reachable URLs with `&` written `&amp;`; File Cabinet images that
   aren't "available without login" go through `<@filecabinet nstype="image" src="…"/>`.
-  The merged XML embeds such images as data URIs, so it can be much larger than the source.
+  The merged XML embeds `<@filecabinet>` images as data URIs, so it can be much larger than the
+  source (a 591 KB logo grew it from 132 KB to 920 KB); an image given by a public URL stays a URL.
+- **Invoice item lines have no `memo` field**: `${item.memo}` prints blank and has no label. A
+  "Memo column" on an item table means `${item.description}`, which is `transactionline.memo` in
+  SuiteQL.
+- **Captions come from the loaded record, not the form.** A saved or draft render printed "Tax
+  Total" where the form's own print said "Tax" (SB2, 2026-12-15). When a `@label` caption matters,
+  compare with a native render.
 - `UNEXPECTED_ERROR` with no detail: run `pdf-validate.sh` on the draft; it catches the causes
   listed under "How NetSuite renders PDF templates". If it's clean, bisect the draft (comment out
   halves with `<#-- -->`) and re-render.
@@ -580,7 +649,8 @@ Restore = step 6 with the backup's contents as the draft:
   `--arg source "$(cat …)"`: a failed `$(…)` yields an empty string or `null`. Extract source with
   `jq -j .source`, never `jq -r` (which adds a newline and breaks the byte-for-byte check).
 - A RESTlet call or a deploy occasionally takes over two minutes. Give Bash calls a longer timeout
-  rather than killing them; macOS has no `timeout` command.
+  rather than killing them; macOS has no `timeout` command. The first render of a session is often
+  slow (about 30 s cold, then 2–8 s for the same work): that isn't a hang.
 - SDF cannot delete templates; deleting one is a UI task (Customization → Forms → Advanced
   PDF/HTML Templates). `deploy.xml` in the scratch project is rewritten for every stage or create,
   so a deploy never carries another template along.

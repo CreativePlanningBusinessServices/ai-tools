@@ -1,0 +1,19 @@
+<?xml version="1.0"?>
+<!DOCTYPE pdf PUBLIC "-//big.faceless.org//report" "report-1.1.dtd">
+<pdf>
+<head>
+    <link name="NotoSans" type="font" subtype="truetype" src="${nsfont.NotoSans_Regular}" bytes="2" />
+</head>
+<body size="Letter">
+<p><barcode codetype="ean13" showtext="true" value="ABC" /></p>
+<p><barcode codetype="ean13" showtext="true" value="12345678901" /></p>
+<p><barcode codetype="ean13" showtext="true" value="1234567890123" /></p>
+<p><barcode codetype="upca" showtext="true" value="12345A78901" /></p>
+<p><barcode codetype="upca" showtext="true" value="1234567890" /></p>
+<p><barcode codetype="ean8" showtext="true" value="12-4567" /></p>
+<p><barcode codetype="ean8" showtext="true" value="123456" /></p>
+<p><barcode codetype="ean8" showtext="true" value="12345678" /></p>
+<p><barcode codetype="code25" showtext="true" value="12A4" /></p>
+<p><barcode value='abc' showtext="true" codetype='code39' /></p>
+</body>
+</pdf>

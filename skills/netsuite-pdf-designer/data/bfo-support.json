@@ -4058,7 +4058,7 @@
         "whitespace": "supported",
         "width": "supported"
       },
-      "note": "codetype, value and showtext are mandatory in NetSuite's docs; height/width are required for qrcode; linear codes ignore width and size from bar-width. NetSuite lists these codetypes: aztec, codabar, code25, code25checksum, code25deutschenpost, code39, code39checksum, code128, databar, datamatrix, deutchepostmatrix, ean8, ean13, upca, intelligentmail, maxicode, pdf417, postnet, qrcode, rm4scc.",
+      "note": "codetype, value and showtext are mandatory in NetSuite's docs; height/width are required for qrcode; linear codes ignore width and size from bar-width. NetSuite lists these codetypes: aztec, codabar, code25, code25checksum, code25deutschenpost, code39, code39checksum, code128, databar, datamatrix, deutchepostmatrix, ean8, ean13, upca, intelligentmail, maxicode, pdf417, postnet, qrcode, rm4scc. A literal value the code type cannot encode fails the render with UNEXPECTED_ERROR (sandbox probe 2026-12-15): ean13 needs 12 digits or 13 with a right check digit, upca 11 or 12 digits, ean8 7 digits or 8 with a right check digit, code25 digits only, code39 no lower-case letters; postnet took letters, and an unknown codetype gets a clear parse error.",
       "source": "netsuite-barcodes"
     },
     "pagenumber": {
@@ -4316,10 +4316,10 @@
       "values": {
         "relative": "supported",
         "absolute": "partial",
-        "fixed": "unsupported",
+        "fixed": "partial",
         "sticky": "unverified"
       },
-      "note": "absolute is placed relative to its parent and cannot be a child of body. In a NetSuite sandbox (2026-10), absolute on a direct child of body failed the render (UNEXPECTED_ERROR); inside a table cell, a div or a position:relative parent it rendered. fixed failed the render both inline and in a <style> rule. sticky is not a BFO value (use a background-macro for fixed placement).",
+      "note": "absolute is placed relative to its parent and cannot be a child of body. In a NetSuite sandbox (2026-10), absolute on a direct child of body failed the render (UNEXPECTED_ERROR); inside a table cell, a div or a position:relative parent it rendered. fixed behaves the same on a direct child of body: it failed the render inline (on a div and on a p) and through a <style> rule matching one; inside a table cell it rendered, misplaced (sandbox probe 2026-12-15, correcting the 2026-10 reading that fixed always fails). sticky is not a BFO value (use a background-macro for fixed placement).",
       "source": "netsuite-probe-2026-10",
       "effect": "breaks",
       "valueEffects": {

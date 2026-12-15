@@ -1,0 +1,24 @@
+<?xml version="1.0"?>
+<!DOCTYPE pdf PUBLIC "-//big.faceless.org//report" "report-1.1.dtd">
+<pdf>
+<head>
+    <link name="NotoSans" type="font" subtype="truetype" src="${nsfont.NotoSans_Regular}" bytes="2" />
+</head>
+<body size="Letter">
+<#if record.entity == "A & B"><p>match</p></#if>
+<#assign isPartner = (record.entity == "Smith & Sons") || ("<none>" != record.entity)>
+<p>${(record.entity == "A & B")?string("yes", "no")}</p>
+<p>${record.memo?replace("&", "&amp;")?replace("<", "&lt;")}</p>
+<#assign lineBreak = "<br />"><p>${record.memo?replace("\n", lineBreak)}</p>
+<#assign fontUrl = "https://example.com/media.nl?id=1&c=2&h=3" />
+<p>${fontUrl?html} ${fontUrl?trim?xml}</p>
+<#list record.memo?split("<br />") as memoLine><p>${memoLine}</p></#list>
+<p>${"Tom &amp; Jerry"} ${"&#169; &#xA9; &copy;"} ${"<b>bold</b> and <br /> break"}</p>
+<p>${"R&D"?html} ${record.memo?contains("&")?string("y", "n")}</p>
+<#-- <#assign commented = "A & B"> -->
+<#if record.memo?starts_with("<")><p>${record.memo?keepAfter("&")}</p></#if>
+<#assign safeName = "Fish & Chips"?xml><p>${safeName}</p>
+<#macro labelRow label="A & B"><p>${label?html}</p></#macro>
+<@labelRow label="Parts &amp; Labor" />
+</body>
+</pdf>

@@ -99,7 +99,7 @@ assert_line 'xml\.syntax .*first XML structure error' "the xmllint structure err
 run_validator "$fixtures/repeated-unit.xml"
 assert_eq "$(printf '%s\n' "$output" | grep -c 'bfo\.unit')" 1 "a finding repeated in one declaration is reported once"
 assert_not_contains "$output" "freemarker.builtin" "?iso_local_ms_nz is a built-in"
-assert_line '^ERROR 9:11 bfo\.css-value position:fixed is unsupported in BFO \(breaks\)' "position:fixed is an error"
+assert_line '^ERROR 9:11 bfo\.position position:fixed on a direct child of <body>' "position:fixed directly inside <body> is an error"
 
 # --printtype: the source must read only data its print type receives
 roots_count() { printf '%s\n' "$output" | grep -c 'netsuite\.roots'; }
@@ -199,6 +199,125 @@ assert_line '^ERROR 7:22 xml\.entity .*&bogus;' "every unknown entity is reporte
 
 run_validator "$fixtures/multiline-directive.xml"
 assert_line '^ERROR 10:9 xml\.entity ' "lines stay mapped after a multi-line directive"
+
+# string literals that print markup characters (NetSuite: "Error Parsing XML: The entity name must immediately follow the '&'")
+rule_count() { printf '%s\n' "$output" | grep -c " $1 "; }
+run_validator "$fixtures/fm-string-markup.xml"
+assert_eq "$status" 1 "a string literal that prints a bare & exits 1"
+assert_line '^ERROR 8:23 freemarker\.string-markup .*"Alpha & Omega".*&amp;' "an assigned literal with a bare & that is printed is an error at the literal"
+assert_line '^WARN 9:22 freemarker\.string-markup .*<LLC>.*&lt;' "a single-quoted literal with a tag it never closes is a warning (another literal may close it)"
+assert_line '^ERROR 10:18 freemarker\.string-markup ' "a default-value literal inside \${} is an error"
+assert_line '^ERROR 12:18 freemarker\.string-markup ' "a macro-call argument with a bare & is an error"
+assert_line '^ERROR 13:38 freemarker\.string-markup .*"A&B"' "a raw string in <#local> that the macro prints counts the same"
+assert_line '^ERROR 14:22 freemarker\.string-markup .*&lt;' "a < that cannot start a tag in <#global> is an error"
+assert_line '^ERROR 15:6 freemarker\.string-markup ' "a literal inside \${} followed by a non-escaping built-in is an error"
+assert_line '^WARN 16:22 freemarker\.string-markup .*<br>' "an unclosed <br> in a literal is a warning"
+assert_line '^ERROR 17:23 freemarker\.string-markup ' "a literal in a concatenated assign value is an error"
+assert_line '^ERROR 18:25 freemarker\.string-markup ' "an entity with no semicolon is a bare &"
+assert_line '^ERROR 19:20 freemarker\.string-markup ' "an assigned literal printed once without ?html is an error"
+assert_eq "$(rule_count freemarker.string-markup)" 11 "each printing literal is reported once"
+assert_contains "$output" "9 errors, 2 warnings" "bare & and stray < are errors; a tag left open is a warning"
+run_validator "$fixtures/fm-string-markup-header.xml"
+assert_eq "$status" 1 "the stress-test string-literal repro exits 1"
+assert_line '^ERROR 14:[0-9]+ freemarker\.string-markup ' "the stress-test string-literal repro is reported in the header macro"
+run_validator "$fixtures/fm-string-markup-ok.xml"
+assert_eq "$status" 0 "literals that never print a bare & or < exit 0"
+assert_contains "$output" "0 errors, 0 warnings" "comparisons, search arguments, entities, balanced markup and ?html-escaped literals are not reported"
+
+run_validator "$fixtures/fm-runtime-quiet.xml"
+assert_contains "$output" "0 errors, 0 warnings" "runtime errors NetSuite prints as empty (index out of range, 1/0, a missing include, ?number on text) are not reported"
+
+# barcode values the code type cannot encode (NetSuite: UNEXPECTED_ERROR)
+run_validator "$fixtures/barcode-values.xml"
+assert_eq "$status" 1 "a barcode value its code type cannot encode exits 1"
+assert_line '^ERROR 8:53 bfo\.barcode-value ean13 .*"ABC".*UNEXPECTED_ERROR' "letters in an ean13 value are an error at the value"
+assert_line '^ERROR 9:[0-9]+ bfo\.barcode-value ean13 .*11 digits' "an ean13 value under 12 digits is an error"
+assert_line '^ERROR 10:[0-9]+ bfo\.barcode-value ean13 .*check digit \(it should be 8\)' "a 13-digit ean13 value with a wrong check digit is an error naming the right one"
+assert_line '^ERROR 11:[0-9]+ bfo\.barcode-value upca ' "a non-digit in a upca value is an error"
+assert_line '^ERROR 12:[0-9]+ bfo\.barcode-value upca .*10 digits' "a upca value under 11 digits is an error"
+assert_line '^ERROR 13:[0-9]+ bfo\.barcode-value ean8 ' "a non-digit in an ean8 value is an error"
+assert_line '^ERROR 14:[0-9]+ bfo\.barcode-value ean8 .*6 digits' "an ean8 value under 7 digits is an error"
+assert_line '^ERROR 15:[0-9]+ bfo\.barcode-value ean8 .*check digit \(it should be 0\)' "an 8-digit ean8 value with a wrong check digit is an error"
+assert_line '^ERROR 16:[0-9]+ bfo\.barcode-value code25 ' "a non-digit in a code25 value is an error"
+assert_line '^ERROR 17:[0-9]+ bfo\.barcode-value code39 .*lower-case' "lower-case letters in a code39 value are an error, whatever the attribute order or quotes"
+assert_eq "$(rule_count bfo.barcode-value)" 10 "each bad barcode value is reported once"
+run_validator "$fixtures/barcode-values-ok.xml"
+assert_contains "$output" "0 errors, 0 warnings" "values NetSuite rendered, postnet, code128 and FreeMarker values are not reported"
+run_validator --merged "$fixtures/barcode-values.xml"
+assert_eq "$(rule_count bfo.barcode-value)" 10 "barcode values are checked in merged markup too"
+
+# square-bracket FreeMarker in an angle-bracket template prints as text
+run_validator "$fixtures/fm-square-syntax.xml"
+assert_eq "$status" 0 "square-bracket directives are a warning, not an error"
+assert_line '^WARN 9:1 freemarker\.square-syntax \[#if .*literal text.*<#if' "[#if …] in an angle-bracket template is reported"
+assert_line '^WARN 9:45 freemarker\.square-syntax \[/#if\]' "[/#if] is reported"
+assert_line '^WARN 10:1 freemarker\.square-syntax \[#list ' "[#list …] is reported"
+assert_line '^WARN 11:1 freemarker\.square-syntax \[@labelRow ' "[@macro …] calling a macro the template defines is reported"
+assert_line '^WARN 12:1 freemarker\.square-syntax \[#--' "a square-bracket comment is reported"
+assert_line '^WARN 13:1 freemarker\.square-syntax \[#elseif ' "a camelCase square-bracket directive is reported"
+assert_eq "$(rule_count freemarker.square-syntax)" 7 "each square-bracket tag is reported once"
+run_validator "$fixtures/fm-square-syntax-ok.xml"
+assert_contains "$output" "0 errors, 0 warnings" "[1], array[#index], [#note], string literals, comments and <#noparse> are not square-bracket directives"
+run_validator "$fixtures/fm-square-ftl.xml"
+assert_eq "$(rule_count freemarker.square-syntax)" 0 "a template that starts with [#ftl] is square-bracket throughout"
+
+# CJK text needs a CJK font: NotoSans has no CJK glyphs, so NetSuite drops the characters
+run_validator "$fixtures/cjk-no-font.xml"
+assert_eq "$status" 0 "CJK text without a CJK font is a warning, not an error"
+assert_line '^WARN 17:[0-9]+ netsuite\.cjk-font .*NotoSansCJKsc' "CJK text without a NotoSansCJK font link is reported at the text, naming the font"
+assert_contains "$output" "0 errors, 1 warnings" "the stress-test CJK repro has only the font warning"
+for locale_name in C en_US.UTF-8; do
+  LC_ALL="$locale_name" run_validator "$fixtures/cjk-no-font.xml"
+  assert_eq "$(rule_count netsuite.cjk-font)" 1 "the CJK check matches bytes whatever the caller's locale ($locale_name)"
+done
+run_validator "$fixtures/cjk-font-linked.xml"
+assert_contains "$output" "0 errors, 0 warnings" "CJK text with a NotoSansCJK font link is not reported"
+run_validator "$fixtures/unicode-latin.xml"
+assert_contains "$output" "0 errors, 0 warnings" "accented Latin, dashes, curly quotes and CJK punctuation need no CJK font"
+# Block edges: U+3040 U+30FF U+3400 U+4E2D U+9FFF U+AC00 U+D7AF inside; U+303F U+3100 U+33FF U+A000 U+ABFF U+D7B0 outside.
+# The first and last code point of each range, then the code points just outside them.
+for cjk_character in "U+3040 ぀" "U+30FF ヿ" "U+3400 㐀" "U+3FFF 㿿" "U+4000 䀀" "U+9FFF 鿿" "U+AC00 가" "U+D7AF 힯"; do
+  sed "s/No font link/Text ${cjk_character#* } here/" "$fixtures/no-nsfont.xml" > "$tmp/cjk.xml"
+  run_validator "$tmp/cjk.xml"
+  assert_eq "$(rule_count netsuite.cjk-font)" 1 "${cjk_character% *} needs a CJK font"
+done
+for other_character in "U+303F 〿" "U+3100 ㄀" "U+33FF ㏿" "U+A000 ꀀ" "U+ABFF ꯿" "U+D7B0 ힰ"; do
+  sed "s/No font link/Text ${other_character#* } here/" "$fixtures/no-nsfont.xml" > "$tmp/cjk.xml"
+  run_validator "$tmp/cjk.xml"
+  assert_eq "$(rule_count netsuite.cjk-font)" 0 "${other_character% *} is outside the CJK ranges"
+done
+sed 's/Example Company/Example 株式会社/' "$fixtures/good.xml" > "$tmp/cjk-good.xml"
+run_validator "$tmp/cjk-good.xml"
+assert_contains "$output" "0 errors, 0 warnings" "a NotoSansCJKjp link inside <#if .locale> counts as a CJK font"
+sed 's/No font link/한글 텍스트/' "$fixtures/no-nsfont.xml" > "$tmp/cjk-merged.xml"
+run_validator --merged "$tmp/cjk-merged.xml"
+assert_line '^WARN 6:4 netsuite\.cjk-font .*NotoSansCJKkr' "CJK text is checked in merged markup too, and Hangul names the Korean font"
+sed 's/<head>/<head><link name="NotoSansCJKkr" type="font" subtype="opentype" src="file:\/\/\/fonts\/NotoSansCJKkr-Regular.otf" bytes="2" \/>/' "$tmp/cjk-merged.xml" > "$tmp/cjk-merged-linked.xml"
+run_validator --merged "$tmp/cjk-merged-linked.xml"
+assert_eq "$(rule_count netsuite.cjk-font)" 0 "a merged NotoSansCJK font path counts as a CJK font"
+
+# envelope: NetSuite renders without <head>, and refuses raw XML without the declaration
+run_validator "$fixtures/no-head.xml"
+assert_eq "$status" 0 "a template without <head> exits 0 (NetSuite renders it)"
+assert_line '^WARN 3:1 envelope\.head .*no <head>' "a missing <head> is a warning"
+assert_not_contains "$output" "ERROR" "a missing <head> is never an error"
+run_validator "$fixtures/no-xml-declaration.xml"
+assert_eq "$status" 1 "a template without the XML declaration still exits 1"
+assert_line '^ERROR 1:1 envelope\.xml-declaration ' "a missing XML declaration stays an error"
+
+# position:fixed fails only on a direct child of <body>
+run_validator "$fixtures/position-fixed.xml"
+assert_eq "$status" 1 "position:fixed on a direct child of <body> exits 1"
+assert_line '^WARN 6:20 bfo\.position position:fixed in a <style> rule.*directly inside <body>' "position:fixed in a <style> rule is a warning that says when it fails"
+assert_line '^ERROR 9:13 bfo\.position position:fixed on a direct child of <body>' "position:fixed on a <div> directly inside <body> is an error"
+assert_line '^ERROR 10:11 bfo\.position position:fixed on a direct child of <body>' "position:fixed on a <p> directly inside <body> is an error"
+assert_line '^WARN 11:28 bfo\.position position:fixed .*misplaced' "position:fixed inside a table cell renders misplaced: a warning"
+assert_line '^WARN 12:16 bfo\.position position:fixed .*misplaced' "position:fixed inside a block renders misplaced: a warning"
+assert_eq "$(rule_count bfo.position)" 5 "each position:fixed is reported once"
+assert_not_contains "$output" "bfo.css-value" "position:fixed is no longer a breaking css value everywhere"
+sed -n '1,8p;11p;14,$p' "$fixtures/position-fixed.xml" | grep -v '<style>' > "$tmp/fixed-in-cell.xml"
+run_validator "$tmp/fixed-in-cell.xml"
+assert_eq "$status" 0 "position:fixed only inside a table cell exits 0, so the template can be saved"
 
 : > "$tmp/empty.xml"
 run_validator "$tmp/empty.xml"

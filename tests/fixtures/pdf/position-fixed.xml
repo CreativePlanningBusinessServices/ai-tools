@@ -1,0 +1,15 @@
+<?xml version="1.0"?>
+<!DOCTYPE pdf PUBLIC "-//big.faceless.org//report" "report-1.1.dtd">
+<pdf>
+<head>
+    <link name="NotoSans" type="font" subtype="truetype" src="${nsfont.NotoSans_Regular}" bytes="2" />
+    <style>p.pin { position: fixed; top: 10px; }</style>
+</head>
+<body size="Letter">
+<div style="position: fixed; top: 10px;"><p>fixed div</p></div>
+<p style="position: fixed; top: 10px;">fixed p</p>
+<table><tr><td><div style="position: fixed; top: 10px;"><p>in a cell</p></div></td></tr></table>
+<div><p style="position:fixed">in a block</p></div>
+<p class="pin">fixed via rule</p>
+</body>
+</pdf>
