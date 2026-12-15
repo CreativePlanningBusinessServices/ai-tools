@@ -22,5 +22,11 @@
 <p><barcode codetype="ean8" showtext="true" value="<#if record.custbody_short?has_content>1234<#else>5678</#if>" /></p>
 <p><barcode codetype="code39" showtext="true" value="${record.tranid?lower_case}" /></p>
 <p><barcode codetype="code25" showtext="true" value="${record.tranid}" /></p>
+<p><barcode codetype="upca" showtext="true" value="036000291452" /></p>
+<p><barcode codetype="upca" showtext="true" value="0360002914521" /></p>
+<p><barcode codetype="codabar" showtext="true" value="A12345B" /></p>
+<p><barcode codetype="deutschepostmatrix" showtext="true" value="HELLO" /></p>
+<p><barcode codetype="qrcode" showtext="false" width="80" height="80" value="HELLO" /></p>
+<p><barcode codetype="datamatrix" value="HELLO" /></p>
 </body>
 </pdf>

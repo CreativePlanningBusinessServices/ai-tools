@@ -15,5 +15,10 @@
 <p><barcode codetype="ean8" showtext="true" value="12345678" /></p>
 <p><barcode codetype="code25" showtext="true" value="12A4" /></p>
 <p><barcode value='abc' showtext="true" codetype='code39' /></p>
+<p><barcode codetype="upca" showtext="true" value="036000291453" /></p>
+<p><barcode codetype="codabar" showtext="true" value="12345" /></p>
+<p><barcode codetype="codabar" showtext="true" value="a12345b" /></p>
+<p><barcode codetype="deutchepostmatrix" showtext="true" value="HELLO" /></p>
+<p><barcode codetype="qrcode" showtext="false" value="HELLO" /></p>
 </body>
 </pdf>
