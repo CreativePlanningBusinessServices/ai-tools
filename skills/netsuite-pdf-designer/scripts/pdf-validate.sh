@@ -8,7 +8,7 @@ usage() { echo "usage: pdf-validate.sh [--merged] [--json] [--data <bfo-support.
 
 script_dir="$(cd "$(dirname "$0")" && pwd)"
 data_file="$script_dir/../data/bfo-support.json"
-print_types=" TRANSACTION STATEMENT SEARCH PICKINGTICKET PACKINGSLIP SHIPPINGLABEL MAILINGLABEL ITEMLABEL GLIMPACT PRICELIST BOM "
+print_types=" TRANSACTION CUSTOMRECORD STATEMENT SEARCH PICKINGTICKET PACKINGSLIP SHIPPINGLABEL MAILINGLABEL ITEMLABEL GLIMPACT PRICELIST BOM "
 merged=0; json=0; input_file=""; print_type=""
 while [ $# -gt 0 ]; do
   case "$1" in

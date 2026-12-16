@@ -189,6 +189,12 @@ assert_contains "$output" "freemarker.unclosed" "deploy passes the validator's E
 assert_eq "$(deploy_log_count)" 0 "an invalid staged source never calls project:deploy"
 cp "$tmp/draft.xml" "$staged_source"
 
+# create cannot write the <recordtype> a custom-record template needs
+run_helper create "$project" custtmpl_cp_record "$tmp/draft.xml" --title "Record" --printtype CUSTOMRECORD
+assert_eq "$status" 1 "create refuses --printtype CUSTOMRECORD"
+assert_contains "$output" "recordtype" "the refusal says what the object would be missing"
+[ ! -e "$project/src/Objects/custtmpl_cp_record.xml" ] && [ -z "$(find "$project" -name 'custtmpl_cp_record*' 2>/dev/null)" ] && pass "a refused CUSTOMRECORD create stages nothing" || fail "a refused CUSTOMRECORD create stages nothing"
+
 # render receipt: deploy wants proof that this exact draft rendered
 receipt="$project/.rendered/custtmpl_cp_x.sha256"
 printf '%s\n' '{"mode": "draft", "pdf": "JVBERi0xLjQ=", "xml": "<pdf/>", "notes": []}' > "$tmp/render-ok.json"

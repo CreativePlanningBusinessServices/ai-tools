@@ -112,6 +112,10 @@ run_validator --printtype STATEMENT "$fixtures/roots-search-sorted.xml"
 assert_eq "$(roots_count)" 1 "results read through ?sort_by or ?has_content is still a SEARCH signal"
 run_validator --printtype TRANSACTION "$fixtures/roots-prose.xml"
 assert_eq "$(roots_count)" 0 "statements, records[3] and startlabel in plain text are not FreeMarker reads"
+run_validator --printtype CUSTOMRECORD "$fixtures/good.xml"
+assert_eq "$status" 0 "CUSTOMRECORD is a print type (a custom record's template reads record)"
+run_validator --printtype CUSTOMRECORD "$fixtures/roots-search.xml"
+assert_line '^WARN [0-9]+:[0-9]+ netsuite\.roots ' "a CUSTOMRECORD template that lists search results is warned about"
 run_validator --printtype "" "$fixtures/good.xml"
 assert_eq "$status" 2 "an empty --printtype is a usage error, not a skipped check"
 run_validator --printtype search "$fixtures/roots-search.xml"
@@ -243,11 +247,21 @@ assert_line '^ERROR 14:[0-9]+ bfo\.barcode-value ean8 .*6 digits' "an ean8 value
 assert_line '^ERROR 15:[0-9]+ bfo\.barcode-value ean8 .*check digit \(it should be 0\)' "an 8-digit ean8 value with a wrong check digit is an error"
 assert_line '^ERROR 16:[0-9]+ bfo\.barcode-value code25 ' "a non-digit in a code25 value is an error"
 assert_line '^ERROR 17:[0-9]+ bfo\.barcode-value code39 .*lower-case' "lower-case letters in a code39 value are an error, whatever the attribute order or quotes"
-assert_eq "$(rule_count bfo.barcode-value)" 10 "each bad barcode value is reported once"
+assert_line '^ERROR 18:[0-9]+ bfo\.barcode-value upca .*check digit \(it should be 2\)' "a 12-digit upca value with a wrong check digit is an error"
+assert_line '^ERROR 19:[0-9]+ bfo\.barcode-value codabar .*start and end' "a codabar value with no start and stop letter is an error"
+assert_line '^ERROR 20:[0-9]+ bfo\.barcode-value codabar .*start and end' "lower-case codabar start and stop letters are an error"
+assert_line '^ERROR 21:[0-9]+ bfo\.barcode-codetype .*deutchepostmatrix.*deutschepostmatrix' "the code type NetSuite's help misspells is an error naming the spelling that renders"
+assert_line '^ERROR 22:[0-9]+ bfo\.barcode-codetype qrcode needs a width or a height' "a qrcode with neither width nor height is an error"
+assert_line '^ERROR 23:[0-9]+ bfo\.barcode-codetype qrcode needs a width or a height' "a qrcode whose width and height are both 0 is an error"
+assert_line '^ERROR 24:[0-9]+ bfo\.barcode-codetype deutschepostmatrix fails the render with a width' "deutschepostmatrix with a width fails the render"
+assert_line '^ERROR 25:[0-9]+ bfo\.barcode-codetype qrcode needs a width or a height' "zero written as .0 or 0PT is still zero"
+assert_line '^ERROR 26:[0-9]+ bfo\.barcode-codetype qrcode needs a width or a height' "zero written as +0 or -0.00in is still zero"
+assert_eq "$(rule_count bfo.barcode-codetype)" 6 "a qrcode with one size, and a deutschepostmatrix with only a height, are not reported"
+assert_eq "$(rule_count bfo.barcode-value)" 13 "each bad barcode value is reported once"
 run_validator "$fixtures/barcode-values-ok.xml"
 assert_contains "$output" "0 errors, 0 warnings" "values NetSuite rendered, postnet, code128 and FreeMarker values are not reported"
 run_validator --merged "$fixtures/barcode-values.xml"
-assert_eq "$(rule_count bfo.barcode-value)" 10 "barcode values are checked in merged markup too"
+assert_eq "$(rule_count bfo.barcode-value)" 13 "barcode values are checked in merged markup too"
 
 # square-bracket FreeMarker in an angle-bracket template prints as text
 run_validator "$fixtures/fm-square-syntax.xml"
@@ -326,7 +340,8 @@ run_validator "$fixtures/graphs-ok.xml"
 assert_eq "$status" 0 "graphs, shapes, corner-radius, rotate, alpha() and a landscape <pbr> exit 0"
 assert_contains "$output" "0 errors, 0 warnings" "elements and attributes that rendered in Sandbox 2 are not reported (gradient() in a bargraph <gdata color> included)"
 
-cat > "$tmp/graph-unverified.xml" <<'XML'
+# graph attributes: values BFO does not define draw nothing, and a few attributes are ignored (Sandbox 2, 2026-12-15)
+cat > "$tmp/graph-values.xml" <<'XML'
 <?xml version="1.0"?>
 <!DOCTYPE pdf PUBLIC "-//big.faceless.org//report" "report-1.1.dtd">
 <pdf>
@@ -335,15 +350,71 @@ cat > "$tmp/graph-unverified.xml" <<'XML'
 </head>
 <body size="Letter">
 <piegraph width="120" height="120" display-key="true" display-percentage="true" xrotation="30" pie-height="12" font-size="7pt"><gdata name="A" value="1" /></piegraph>
-<bargraph width="300" height="150" display-barvalues="true"><gdata name="B" value="2" /></bargraph>
+<bargraph width="300" height="150" display-barvalues="true" xaxis-rotation="90"><gdata name="B" value="2" /></bargraph>
+<bargraph width="300" height="150" display-barvalues="
+	TRUE "><gdata name="B" value="2" /></bargraph>
+<piegraph width="120" height="120" display-key="flat-outer" display-percentage="with-key" yrotation="30" pie-height="40" key-font-size="9"><gdata name="A" value="1" /></piegraph>
+<bargraph width="300" height="150" display-barvalues="top" xaxis-rotate="90" xaxis-label="Kind" display-key="${keyPlacement}"><gdata name="B" value="2" /></bargraph>
+<piegraph width="120" height="120" display-key="<#if wide>boxed-right<#else>none</#if>" display-percentage="<#if wide>inline</#if>"><gdata name="A" value="1" /></piegraph>
+<piegraph width="120" height="120" display-key="${
+k}" display-percentage="<#if
+w>inline</#if>"><gdata name="A" value="1" /></piegraph>
+<multibargraph width="300" height="150" yaxis-formatter="currency()"><gdata name="2025" name2="Q1" value="2" /></multibargraph>
+<linegraph width="300" height="150" line-thickness="2"><datacurve name="A" color="#cc0000" marker="circle"><sample x="1" y="2" /></datacurve></linegraph>
 </body>
 </pdf>
 XML
-run_validator "$tmp/graph-unverified.xml"
-assert_eq "$status" 0 "graph attributes that showed no effect are warnings, not errors"
-for attribute in "piegraph display-key" "piegraph display-percentage" "piegraph xrotation" "piegraph pie-height" "piegraph font-size" "bargraph display-barvalues"; do
-  assert_line "^WARN [0-9]+:[0-9]+ bfo\\.attribute <$attribute> is unverified" "<$attribute> has no effect seen in a render, so it is unverified"
-done
+run_validator "$tmp/graph-values.xml"
+assert_eq "$status" 0 "graph attribute values that draw nothing are warnings, not errors"
+assert_line '^WARN 8:[0-9]+ bfo\.attribute-value <piegraph display-key="true">.*boxed-right' "display-key=\"true\" is not a value: the warning lists the ones that are"
+assert_line '^WARN 8:[0-9]+ bfo\.attribute-value <piegraph display-percentage="true">.*inline.*with-key' "display-percentage takes inline or with-key"
+assert_line '^WARN 9:[0-9]+ bfo\.attribute-value <bargraph display-barvalues="true">.*top.*middle.*insidetop' "display-barvalues takes top, middle or insidetop"
+assert_line '^WARN 8:[0-9]+ bfo\.attribute <piegraph font-size> is unsupported in BFO \(ignored\)' "font-size on a graph is ignored"
+assert_line '^WARN 9:[0-9]+ bfo\.attribute <bargraph xaxis-rotation> is unsupported in BFO \(ignored\)' "xaxis-rotation is ignored (the attribute that works is xaxis-rotate)"
+assert_line '^WARN 1[01]:[0-9]+ bfo\.attribute-value <bargraph display-barvalues="TRUE">' "a literal value split across lines is still checked, and shown trimmed"
+assert_eq "$(printf '%s\n' "$output" | grep -c '^WARN ')" 6 "xrotation, pie-height, valid values, values FreeMarker computes (an interpolation or a directive) and the other graph types are not reported"
+
+cat > "$tmp/probed-elements.xml" <<'XML'
+<?xml version="1.0"?>
+<!DOCTYPE pdf PUBLIC "-//big.faceless.org//report" "report-1.1.dtd">
+<pdf>
+<head>
+    <link name="NotoSans" type="font" subtype="truetype" src="${nsfont.NotoSans_Regular}" bytes="2" />
+    <style>
+        p { font-size: 11pt; width: 2cm; margin-left: 50vw; min-height: 20pt; white-space: pre-wrap; font-weight: 600; }
+        @media print { p { color: #cc0000; } }
+    </style>
+</head>
+<body size="Letter">
+<table><caption>Totals</caption><tr><td><script>var total = 1;</script><p>x</p></td></tr></table>
+<select name="s"><option value="1">One</option></select>
+<p>${record.memo?wrap(40)} ${record.memo?trim}</p>
+<input type="checkbox" name="c" checked="true" />
+<ellipse width="100" height="50" border="1" background-color="#cc0000" />
+<table><caption align="top">Again</caption><tr><td><p><font color="#cc0000" size="5">red</font></p></td></tr></table>
+</body>
+</pdf>
+XML
+run_validator "$tmp/probed-elements.xml"
+assert_eq "$(rule_count '<caption>')" 1 "an ignored element is reported once per template, not at every use"
+assert_not_contains "$output" "<caption align>" "the attributes of an ignored element are not checked"
+assert_not_contains "$output" "<font color>" "nor are those of <font>, whose attributes are ignored with it"
+assert_eq "$(printf '%s\n' "$output" | grep -c 'bfo.element <select>')" 1 "an element that fails the render is reported where it stands"
+assert_eq "$status" 1 "elements and built-ins NetSuite fails on exit 1"
+assert_line '^ERROR 13:[0-9]+ bfo\.element <select> is unsupported in BFO \(breaks\)' "<select> fails the render"
+assert_line '^ERROR 13:[0-9]+ bfo\.element <option> is unsupported in BFO \(breaks\)' "<option> fails the render"
+assert_line '^ERROR 14:[0-9]+ freemarker\.builtin \?wrap is not a FreeMarker' "?wrap is in the manual's index but NetSuite's FreeMarker rejects it"
+assert_line '^WARN 12:[0-9]+ bfo\.element <caption> is unsupported in BFO \(ignored\)' "<caption> is dropped with its text"
+assert_line '^WARN 8:[0-9]+ bfo\.css @media: NetSuite drops every rule in this <style> block' "an at-rule costs the whole <style> block, not just itself"
+assert_line '^WARN 7:[0-9]+ bfo\.unit 50vw: unit vw is read as points' "vw is not a share of the page, and the warning says what it draws as"
+assert_not_contains "$output" "vw is unsupported in BFO (ignored)" "vw is not called ignored: it does draw"
+assert_line '^ERROR 12:[0-9]+ bfo\.element <script> inside <body> fails the render' "a <script> in the body fails the render, so it blocks a save"
+assert_not_contains "$output" "2cm" "cm is a unit BFO draws"
+assert_not_contains "$output" "min-height" "min-height works"
+assert_not_contains "$output" "pre-wrap" "white-space:pre-wrap works"
+assert_not_contains "$output" "font-weight" "a numeric font-weight is accepted"
+assert_not_contains "$output" "<input" "<input> draws a form field"
+assert_not_contains "$output" "<ellipse" "<ellipse> draws"
 
 run_validator "$fixtures/gradients.xml"
 assert_eq "$status" 1 "a background-color gradient() exits 1"

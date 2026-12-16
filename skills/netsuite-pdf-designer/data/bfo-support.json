@@ -21,7 +21,8 @@
     "freemarker-directives": "https://freemarker.apache.org/docs/ref_directive_alphaidx.html",
     "netsuite-probe-2026-10": "sandbox probe rounds 1 and 2, 2026-10-15/16 (spec section 2); not a public document",
     "freemarker-deprecated-builtins": "https://freemarker.apache.org/docs/ref_depr_builtin.html",
-    "netsuite-probe-2026-12": "Sandbox 2 render probes during the PDF designer capability test, 2026-12-15 (raw and draft renders); not a public document"
+    "netsuite-probe-2026-12": "Sandbox 2 render probes during the PDF designer capability test, 2026-12-15 (raw and draft renders); not a public document",
+    "netsuite-probe-2026-12-verify": "Sandbox 2 verification probes, 2026-12-15: about 600 raw-XML and draft renders through cp_pdf_template_rl, each compared pixel for pixel with a control render that omits the attribute, value or element; an entry is supported only where the PDF showed its effect. Not a public document"
   },
   "notes": [
     "Status vocabulary: supported = documented by BFO or NetSuite, or a sandbox render showed its effect; partial = works with a stated condition; unsupported = documented as not implemented, or ignored/failing in a sandbox probe; unverified = not pinned to a fetched source or a seen effect (see note). A render that merely succeeds is not confirmation: an attribute BFO ignores parses and renders too, so mark it supported only after the PDF shows what it does (2026-12-15: display-barvalues and display-percentage rendered without error and drew nothing).",
@@ -290,21 +291,20 @@
       "pt",
       "in",
       "mm",
+      "cm",
+      "pc",
       "em",
       "%",
       "px"
     ],
     "unsupported": [
-      "rem"
-    ],
-    "unverified": [
-      "cm",
+      "rem",
       "ex",
       "vh",
-      "vw",
-      "pc"
+      "vw"
     ],
-    "note": "pt, mm, in, em and % appear in BFO's own examples (bfo-userguide, bfo-css width/margin/font-size pages); a bare number means points. px appears in NetSuite's font sample (netsuite-fonts) but BFO's pages do not list it, and the sandbox probe did not test it. rem is ignored (netsuite-probe-2026-10). cm and the others were not found in a fetched source."
+    "unverified": [],
+    "note": "Measured in Sandbox 2 renders (2026-12-15) from the drawn width of a bordered block: pt, in, mm, cm, pc (12pt) and em are as CSS defines them and a bare number means points. px is 0.8pt, not 0.75pt: 100px drew 80pt wide and font-size:20px matched 16pt. rem and ex collapse to no width. vh, vw and any unknown suffix are read as that many points (80vw and 80zz both drew 80pt), not as a share of the page."
   },
   "globalAttributes": {
     "style": "supported",
@@ -542,13 +542,14 @@
       "source": "bfo-tags"
     },
     "script": {
-      "status": "unverified",
+      "status": "unsupported",
       "attributes": {},
-      "note": "BFO documents document-level JavaScript; not tested in NetSuite and not expected to be needed.",
-      "source": "bfo-tags"
+      "note": "In <head> it rendered with no visible effect; anywhere in <body>, a table cell included, it failed the render (UNEXPECTED_ERROR), which the validator reports as an error.",
+      "source": "netsuite-probe-2026-12-verify",
+      "effect": "ignored"
     },
     "input": {
-      "status": "unverified",
+      "status": "supported",
       "attributes": {
         "algorithm": "supported",
         "alias": "supported",
@@ -660,22 +661,24 @@
         "whitespace": "supported",
         "width": "supported"
       },
-      "note": "BFO form field (text, select, checkbox, radio, button, signature); not tested in NetSuite.",
-      "source": "bfo-tags"
+      "note": "Draws a PDF form field: type=\"text\" a bordered box holding value, type=\"checkbox\" and type=\"radio\" a box (ticked with checked=\"true\"), type=\"button\" a push button labelled with value. type is required (\"Missing type attribute\" otherwise) and width sizes a text field. It is a block: inside a <p> it breaks the line. Other attributes are BFO's documented list and were not probed.",
+      "source": "netsuite-probe-2026-12-verify"
     },
     "option": {
-      "status": "unverified",
+      "status": "unsupported",
       "attributes": {
         "value": "supported"
       },
-      "note": "BFO form option for select inputs; not tested in NetSuite.",
-      "source": "bfo-tags"
+      "note": "Failed the render (UNEXPECTED_ERROR), inside <select> or alone.",
+      "source": "netsuite-probe-2026-12-verify",
+      "effect": "breaks"
     },
     "object": {
-      "status": "unverified",
+      "status": "unsupported",
       "attributes": {},
-      "note": "BFO embeds Flash with it (obsolete); not tested in NetSuite.",
-      "source": "bfo-tags"
+      "note": "Failed the render (UNEXPECTED_ERROR).",
+      "source": "netsuite-probe-2026-12-verify",
+      "effect": "breaks"
     },
     "p": {
       "status": "supported",
@@ -3221,7 +3224,7 @@
       "note": "Use table-layout=\"fixed\" with an explicit width for predictable columns; border applies to the whole table (use cellborder for every cell); cellspacing is not supported, use cellmargin. Do not nest a table in a td if it must split across pages.",
       "source": "bfo-tags",
       "attributeEffects": {
-        "cellspacing": "unknown"
+        "cellspacing": "ignored"
       }
     },
     "thead": {
@@ -4061,8 +4064,8 @@
         "whitespace": "supported",
         "width": "supported"
       },
-      "note": "codetype, value and showtext are mandatory in NetSuite's docs; height/width are required for qrcode; linear codes ignore width and size from bar-width. NetSuite lists these codetypes: aztec, codabar, code25, code25checksum, code25deutschenpost, code39, code39checksum, code128, databar, datamatrix, deutchepostmatrix, ean8, ean13, upca, intelligentmail, maxicode, pdf417, postnet, qrcode, rm4scc. A literal value the code type cannot encode fails the render with UNEXPECTED_ERROR (sandbox probe 2026-12-15): ean13 needs 12 digits or 13 with a right check digit, upca 11 or 12 digits, ean8 7 digits or 8 with a right check digit, code25 digits only, code39 no lower-case letters; postnet took letters, and an unknown codetype gets a clear parse error.",
-      "source": "netsuite-barcodes"
+      "note": "codetype and value are required (a clear parse error otherwise); showtext defaults to true. a qrcode needs a width or a height above 0 (one is enough), and they size aztec, datamatrix, maxicode and pdf417; linear codes size from bar-width (1 is the default, 0.6 drew narrower). Rendered in Sandbox 2 (2026-12-15): aztec, codabar, code25, code25checksum, code25deutschenpost, code39, code39checksum, code128, databar, datamatrix, deutschepostmatrix, ean8, ean13, upca, intelligentmail, maxicode, pdf417, postnet, qrcode and rm4scc. NetSuite's help spells one deutchepostmatrix, which is refused (\"Illegal <barcode> codetype attribute\"); deutschepostmatrix renders with a height or with neither size and fails whenever it has a width. Values that fail the render (UNEXPECTED_ERROR): see references/bfo.md.",
+      "source": "netsuite-probe-2026-12-verify"
     },
     "pagenumber": {
       "status": "supported",
@@ -4084,53 +4087,230 @@
       "source": "bfo-tags"
     },
     "areagraph": {
-      "status": "unverified",
-      "attributes": {},
-      "note": "Graph or vector-drawing element listed in the BFO tag reference; its attributes were not catalogued and it was not tested in NetSuite.",
-      "source": "bfo-tags"
+      "status": "supported",
+      "attributes": {
+        "width": "supported",
+        "height": "supported",
+        "xaxis-label": "supported",
+        "yaxis-label": "supported",
+        "xaxis-rotate": "supported",
+        "xaxis-color": "supported",
+        "xaxis-font-size": "supported",
+        "yaxis-color": "supported",
+        "yaxis-font-size": "supported",
+        "yaxis-rotate": "supported",
+        "yaxis-formatter": "supported",
+        "xaxis-formatter": "supported",
+        "min-y": "supported",
+        "max-y": "supported",
+        "axes-color": "supported",
+        "xrotation": "supported",
+        "yrotation": "supported",
+        "box-color": "supported",
+        "display-key": "supported",
+        "outline-color": "supported",
+        "xaxis": "unsupported",
+        "yaxis": "unsupported",
+        "xaxis-rotation": "unsupported",
+        "xaxis-vertical-align": "unsupported",
+        "font-size": "unsupported",
+        "min-x": "supported",
+        "max-x": "supported",
+        "x-stretch-to-zero": "supported",
+        "max-data-points": "supported",
+        "keybox-color": "supported",
+        "key-font-size": "supported",
+        "default-colors": "supported",
+        "xaxis-at-zero": "supported",
+        "yaxis-at-zero": "unsupported",
+        "curve-depth": "supported",
+        "function-smoothness": "supported",
+        "xaxis-formatter-density": "unsupported",
+        "cumulative": "supported",
+        "draw-segments": "supported",
+        "line-thickness": "unsupported",
+        "y-stretch-to-zero": "unsupported"
+      },
+      "note": "Rendered in Sandbox 2: the <datacurve>s draw as filled areas, stacked one on the other by default (cumulative=\"false\" overlays them; draw-segments=\"false\" removes the vertical segment lines). min-x, max-x, x-stretch-to-zero and max-data-points changed the render. Axis and key attributes whose effect a render showed on this graph type: xaxis-label and yaxis-label (caption text), xaxis-rotate and yaxis-rotate (degrees), xaxis-color/-font-size and yaxis-color/-font-size, xaxis-formatter and yaxis-formatter (currency(), percentage(), none…), min-y and max-y, axes-color, xrotation and yrotation (3-D view), box-color (a box round the plot), display-key (boxed-right…), outline-color. The shorthand xaxis=\"…\" / yaxis=\"…\" and font-size drew no change, and the docs' example names xaxis-rotation and xaxis-vertical-align do nothing: use xaxis-rotate and xaxis-valign. xaxis-at-zero=\"true\" moves the x axis to zero on data that crosses it, curve-depth gives depth in a 3-D rotation and default-colors colours curves that have no color. line-thickness, y-stretch-to-zero, yaxis-at-zero and xaxis-formatter-density drew no change (BFO lists none of them for areagraph). function-smoothness sets how many points a <simplecurve> is sampled at: 2 drew one straight wedge, 4 a coarse triangle and 200 a smooth hump, against the default's dozen or so segments; it changes nothing on an area drawn from <datacurve> samples.",
+      "source": "netsuite-probe-2026-12-verify",
+      "attributeEffects": {
+        "xaxis": "ignored",
+        "yaxis": "ignored",
+        "xaxis-rotation": "ignored",
+        "xaxis-vertical-align": "ignored",
+        "font-size": "ignored",
+        "yaxis-at-zero": "ignored",
+        "y-stretch-to-zero": "ignored",
+        "line-thickness": "ignored",
+        "xaxis-formatter-density": "ignored"
+      }
     },
     "bargraph": {
       "status": "supported",
       "attributes": {
         "width": "supported",
         "height": "supported",
-        "display-barvalues": "unverified",
+        "xaxis-label": "supported",
         "yaxis-label": "supported",
-        "xaxis": "unverified",
-        "xaxis-label": "unverified",
-        "xaxis-formatter": "unverified",
-        "xaxis-formatter-density": "unverified",
-        "xaxis-rotation": "unverified",
-        "xaxis-align": "unverified",
-        "xaxis-vertical-align": "unverified",
-        "yaxis": "unverified",
-        "yaxis-formatter": "unverified",
-        "min-y": "unverified",
-        "axes-color": "unverified",
+        "xaxis-rotate": "supported",
+        "xaxis-color": "supported",
+        "xaxis-font-size": "supported",
+        "yaxis-color": "supported",
+        "yaxis-font-size": "supported",
+        "yaxis-rotate": "supported",
+        "yaxis-formatter": "supported",
+        "xaxis-formatter": "supported",
+        "min-y": "supported",
+        "max-y": "supported",
+        "axes-color": "supported",
+        "xrotation": "supported",
+        "yrotation": "supported",
+        "box-color": "supported",
+        "display-key": "supported",
+        "outline-color": "supported",
+        "xaxis": "unsupported",
+        "yaxis": "unsupported",
+        "xaxis-rotation": "unsupported",
+        "xaxis-vertical-align": "unsupported",
+        "font-size": "unsupported",
+        "display-barvalues": "supported",
         "bar-width": "supported",
-        "bar-depth": "unverified",
-        "round-bars": "unverified"
+        "bar-depth": "supported",
+        "round-bars": "supported",
+        "default-colors": "supported",
+        "keybox-color": "supported",
+        "key-font-size": "supported",
+        "key-color": "supported",
+        "xaxis-align": "supported",
+        "xaxis-valign": "supported",
+        "xaxis-formatter-density": "unsupported",
+        "floor-color": "unsupported",
+        "floor-border-color": "unsupported",
+        "light-level": "unsupported"
       },
-      "note": "Rendered in Sandbox 2 (2026-12-15) with axes and a y-axis label (yaxis-label). bar-width=\"0.6\" draws gaps between the bars. display-barvalues=\"true\" rendered without error but drew no values, in two renders: put the value in the <gdata name> label instead. <gdata color=\"gradient(#a,#b)\"> draws gradient bars (the only place gradient() works).",
-      "source": "netsuite-probe-2026-12"
+      "note": "Rendered in Sandbox 2. display-barvalues takes top, middle or insidetop and draws each bar's value there (\"true\" draws nothing). bar-width=\"0.6\" leaves gaps; round-bars=\"true\" draws cylinders; bar-depth needs xrotation/yrotation to show. default-colors recolours bars without their own <gdata color>, and <gdata color=\"gradient(#a,#b)\"> draws gradient bars (the only place gradient() works). Axis and key attributes whose effect a render showed on this graph type: xaxis-label and yaxis-label (caption text), xaxis-rotate and yaxis-rotate (degrees), xaxis-color/-font-size and yaxis-color/-font-size, xaxis-formatter and yaxis-formatter (currency(), percentage(), none…), min-y and max-y, axes-color, xrotation and yrotation (3-D view), box-color (a box round the plot), display-key (boxed-right…), outline-color. The shorthand xaxis=\"…\" / yaxis=\"…\" and font-size drew no change, and the docs' example names xaxis-rotation and xaxis-vertical-align do nothing: use xaxis-rotate and xaxis-valign. floor-color with floor-border-color, light-level and xaxis-formatter-density drew no change.",
+      "source": "netsuite-probe-2026-12-verify",
+      "attributeEffects": {
+        "xaxis": "ignored",
+        "yaxis": "ignored",
+        "xaxis-rotation": "ignored",
+        "xaxis-vertical-align": "ignored",
+        "font-size": "ignored",
+        "xaxis-formatter-density": "ignored",
+        "floor-color": "ignored",
+        "floor-border-color": "ignored",
+        "light-level": "ignored"
+      }
     },
     "datacurve": {
-      "status": "unverified",
-      "attributes": {},
-      "note": "Graph or vector-drawing element listed in the BFO tag reference; its attributes were not catalogued and it was not tested in NetSuite.",
-      "source": "bfo-tags"
+      "status": "supported",
+      "attributes": {
+        "name": "supported",
+        "color": "supported",
+        "marker": "supported"
+      },
+      "note": "A curve of a <linegraph> or <areagraph>: name (shown in the key) and <sample> children. color sets the line colour; marker=\"circle\" adds a dot at each point and marker=\"circle only\" draws the dots without the line.",
+      "source": "netsuite-probe-2026-12-verify"
     },
     "depthbargraph": {
-      "status": "unverified",
-      "attributes": {},
-      "note": "Graph or vector-drawing element listed in the BFO tag reference; its attributes were not catalogued and it was not tested in NetSuite.",
-      "source": "bfo-tags"
+      "status": "supported",
+      "attributes": {
+        "width": "supported",
+        "height": "supported",
+        "xaxis-label": "supported",
+        "yaxis-label": "supported",
+        "xaxis-rotate": "supported",
+        "xaxis-color": "supported",
+        "xaxis-font-size": "supported",
+        "yaxis-color": "supported",
+        "yaxis-font-size": "supported",
+        "yaxis-rotate": "supported",
+        "yaxis-formatter": "supported",
+        "xaxis-formatter": "supported",
+        "min-y": "supported",
+        "max-y": "supported",
+        "axes-color": "supported",
+        "xrotation": "supported",
+        "yrotation": "supported",
+        "box-color": "supported",
+        "display-key": "supported",
+        "outline-color": "supported",
+        "xaxis": "unsupported",
+        "yaxis": "unsupported",
+        "xaxis-rotation": "unsupported",
+        "xaxis-vertical-align": "unsupported",
+        "font-size": "unsupported",
+        "display-barvalues": "supported",
+        "bar-width": "supported",
+        "bar-depth": "supported",
+        "round-bars": "supported",
+        "default-colors": "supported",
+        "keybox-color": "supported",
+        "key-font-size": "supported",
+        "key-color": "supported",
+        "key-on-x": "supported",
+        "zaxis-formatter": "supported",
+        "xaxis-formatter-density": "unsupported"
+      },
+      "note": "Rendered in Sandbox 2. Draws the name2 series one behind the other: give it xrotation and yrotation, or the back rows hide behind the front. key-on-x=\"true\" and zaxis-formatter changed the render. Axis and key attributes whose effect a render showed on this graph type: xaxis-label and yaxis-label (caption text), xaxis-rotate and yaxis-rotate (degrees), xaxis-color/-font-size and yaxis-color/-font-size, xaxis-formatter and yaxis-formatter (currency(), percentage(), none…), min-y and max-y, axes-color, xrotation and yrotation (3-D view), box-color (a box round the plot), display-key (boxed-right…), outline-color. The shorthand xaxis=\"…\" / yaxis=\"…\" and font-size drew no change, and the docs' example names xaxis-rotation and xaxis-vertical-align do nothing: use xaxis-rotate and xaxis-valign. display-barvalues, bar-width, bar-depth (with a 3-D rotation) and default-colors changed the render too. With display-key set, keybox-color, key-font-size and key-color style the key.",
+      "source": "netsuite-probe-2026-12-verify",
+      "attributeEffects": {
+        "xaxis": "ignored",
+        "yaxis": "ignored",
+        "xaxis-rotation": "ignored",
+        "xaxis-vertical-align": "ignored",
+        "font-size": "ignored",
+        "xaxis-formatter-density": "ignored"
+      }
     },
     "floatingbargraph": {
-      "status": "unverified",
-      "attributes": {},
-      "note": "Graph or vector-drawing element listed in the BFO tag reference; its attributes were not catalogued and it was not tested in NetSuite.",
-      "source": "bfo-tags"
+      "status": "supported",
+      "attributes": {
+        "width": "supported",
+        "height": "supported",
+        "xaxis-label": "supported",
+        "yaxis-label": "supported",
+        "xaxis-rotate": "supported",
+        "xaxis-color": "supported",
+        "xaxis-font-size": "supported",
+        "yaxis-color": "supported",
+        "yaxis-font-size": "supported",
+        "yaxis-rotate": "supported",
+        "yaxis-formatter": "supported",
+        "xaxis-formatter": "supported",
+        "min-y": "supported",
+        "max-y": "supported",
+        "axes-color": "supported",
+        "xrotation": "supported",
+        "yrotation": "supported",
+        "box-color": "supported",
+        "display-key": "supported",
+        "outline-color": "supported",
+        "xaxis": "unsupported",
+        "yaxis": "unsupported",
+        "xaxis-rotation": "unsupported",
+        "xaxis-vertical-align": "unsupported",
+        "font-size": "unsupported",
+        "display-barvalues": "supported",
+        "bar-width": "supported",
+        "bar-depth": "supported",
+        "round-bars": "supported",
+        "default-colors": "supported",
+        "keybox-color": "supported",
+        "key-font-size": "supported",
+        "key-color": "supported",
+        "xaxis-formatter-density": "unsupported"
+      },
+      "note": "Rendered in Sandbox 2. Each <gdata> needs name, min-value, mid-value and max-value: the bar floats from min to max, in two colours split at mid. Axis and key attributes whose effect a render showed on this graph type: xaxis-label and yaxis-label (caption text), xaxis-rotate and yaxis-rotate (degrees), xaxis-color/-font-size and yaxis-color/-font-size, xaxis-formatter and yaxis-formatter (currency(), percentage(), none…), min-y and max-y, axes-color, xrotation and yrotation (3-D view), box-color (a box round the plot), display-key (boxed-right…), outline-color. The shorthand xaxis=\"…\" / yaxis=\"…\" and font-size drew no change, and the docs' example names xaxis-rotation and xaxis-vertical-align do nothing: use xaxis-rotate and xaxis-valign. display-barvalues, bar-width, bar-depth (with a 3-D rotation) and default-colors changed the render too. With display-key set, keybox-color, key-font-size and key-color style the key.",
+      "source": "netsuite-probe-2026-12-verify",
+      "attributeEffects": {
+        "xaxis": "ignored",
+        "yaxis": "ignored",
+        "xaxis-rotation": "ignored",
+        "xaxis-vertical-align": "ignored",
+        "font-size": "ignored",
+        "xaxis-formatter-density": "ignored"
+      }
     },
     "gdata": {
       "status": "supported",
@@ -4139,66 +4319,222 @@
         "value": "supported",
         "color": "supported",
         "extend": "supported",
-        "name2": "unverified"
+        "name2": "supported",
+        "min-value": "supported",
+        "mid-value": "supported",
+        "max-value": "supported"
       },
       "note": "Data point of a graph. name and value are required; color takes a colour or, in a bargraph, gradient(#a,#b); extend pulls a pie slice out. Rendered in Sandbox 2 (2026-12-15).",
       "source": "netsuite-probe-2026-12"
     },
     "linegraph": {
-      "status": "unverified",
-      "attributes": {},
-      "note": "Graph or vector-drawing element listed in the BFO tag reference; its attributes were not catalogued and it was not tested in NetSuite.",
-      "source": "bfo-tags"
+      "status": "supported",
+      "attributes": {
+        "width": "supported",
+        "height": "supported",
+        "xaxis-label": "supported",
+        "yaxis-label": "supported",
+        "xaxis-rotate": "supported",
+        "xaxis-color": "supported",
+        "xaxis-font-size": "supported",
+        "yaxis-color": "supported",
+        "yaxis-font-size": "supported",
+        "yaxis-rotate": "supported",
+        "yaxis-formatter": "supported",
+        "xaxis-formatter": "supported",
+        "min-y": "supported",
+        "max-y": "supported",
+        "axes-color": "supported",
+        "xrotation": "supported",
+        "yrotation": "supported",
+        "box-color": "supported",
+        "display-key": "supported",
+        "outline-color": "supported",
+        "xaxis": "unsupported",
+        "yaxis": "unsupported",
+        "xaxis-rotation": "unsupported",
+        "xaxis-vertical-align": "unsupported",
+        "font-size": "unsupported",
+        "min-x": "supported",
+        "max-x": "supported",
+        "x-stretch-to-zero": "supported",
+        "max-data-points": "supported",
+        "keybox-color": "supported",
+        "key-font-size": "supported",
+        "default-colors": "supported",
+        "xaxis-at-zero": "supported",
+        "yaxis-at-zero": "supported",
+        "curve-depth": "supported",
+        "function-smoothness": "supported",
+        "xaxis-formatter-density": "unsupported",
+        "line-thickness": "supported",
+        "y-stretch-to-zero": "supported"
+      },
+      "note": "Rendered in Sandbox 2: one line per <datacurve> of <sample x y> points, with a boxed key below (display-key=\"none\" removes it). line-thickness, min-x, max-x, x-stretch-to-zero, y-stretch-to-zero and max-data-points changed the render. Axis and key attributes whose effect a render showed on this graph type: xaxis-label and yaxis-label (caption text), xaxis-rotate and yaxis-rotate (degrees), xaxis-color/-font-size and yaxis-color/-font-size, xaxis-formatter and yaxis-formatter (currency(), percentage(), none…), min-y and max-y, axes-color, xrotation and yrotation (3-D view), box-color (a box round the plot), display-key (boxed-right…), outline-color. The shorthand xaxis=\"…\" / yaxis=\"…\" and font-size drew no change, and the docs' example names xaxis-rotation and xaxis-vertical-align do nothing: use xaxis-rotate and xaxis-valign. xaxis-at-zero=\"false\" and yaxis-at-zero=\"false\" move the axes off zero on data that crosses it (\"true\" is the default), curve-depth gives the lines depth in a 3-D rotation, function-smoothness sets how many points a <simplecurve> is sampled at (4 drew a zigzag where the default drew a smooth wave), and default-colors colours curves that have no color. xaxis-formatter-density drew no change.",
+      "source": "netsuite-probe-2026-12-verify",
+      "attributeEffects": {
+        "xaxis": "ignored",
+        "yaxis": "ignored",
+        "xaxis-rotation": "ignored",
+        "xaxis-vertical-align": "ignored",
+        "font-size": "ignored",
+        "xaxis-formatter-density": "ignored"
+      }
     },
     "multibargraph": {
-      "status": "unverified",
-      "attributes": {},
-      "note": "Graph or vector-drawing element listed in the BFO tag reference; its attributes were not catalogued and it was not tested in NetSuite.",
-      "source": "bfo-tags"
+      "status": "supported",
+      "attributes": {
+        "width": "supported",
+        "height": "supported",
+        "xaxis-label": "supported",
+        "yaxis-label": "supported",
+        "xaxis-rotate": "supported",
+        "xaxis-color": "supported",
+        "xaxis-font-size": "supported",
+        "yaxis-color": "supported",
+        "yaxis-font-size": "supported",
+        "yaxis-rotate": "supported",
+        "yaxis-formatter": "supported",
+        "xaxis-formatter": "supported",
+        "min-y": "supported",
+        "max-y": "supported",
+        "axes-color": "supported",
+        "xrotation": "supported",
+        "yrotation": "supported",
+        "box-color": "supported",
+        "display-key": "supported",
+        "outline-color": "supported",
+        "xaxis": "unsupported",
+        "yaxis": "unsupported",
+        "xaxis-rotation": "unsupported",
+        "xaxis-vertical-align": "unsupported",
+        "font-size": "unsupported",
+        "display-barvalues": "supported",
+        "bar-width": "supported",
+        "bar-depth": "supported",
+        "round-bars": "unsupported",
+        "default-colors": "supported",
+        "keybox-color": "supported",
+        "key-font-size": "supported",
+        "key-color": "supported",
+        "xaxis-formatter-density": "unsupported"
+      },
+      "note": "Rendered in Sandbox 2. Groups bars by <gdata name>, one bar per name2 in each group; without name2 it draws one series. Axis and key attributes whose effect a render showed on this graph type: xaxis-label and yaxis-label (caption text), xaxis-rotate and yaxis-rotate (degrees), xaxis-color/-font-size and yaxis-color/-font-size, xaxis-formatter and yaxis-formatter (currency(), percentage(), none…), min-y and max-y, axes-color, xrotation and yrotation (3-D view), box-color (a box round the plot), display-key (boxed-right…), outline-color. The shorthand xaxis=\"…\" / yaxis=\"…\" and font-size drew no change, and the docs' example names xaxis-rotation and xaxis-vertical-align do nothing: use xaxis-rotate and xaxis-valign. display-barvalues, bar-width, bar-depth (with a 3-D rotation) and default-colors changed the render too. With display-key set, keybox-color, key-font-size and key-color style the key. round-bars drew no change on this type, flat or rotated.",
+      "source": "netsuite-probe-2026-12-verify",
+      "attributeEffects": {
+        "xaxis": "ignored",
+        "yaxis": "ignored",
+        "xaxis-rotation": "ignored",
+        "xaxis-vertical-align": "ignored",
+        "font-size": "ignored",
+        "xaxis-formatter-density": "ignored",
+        "round-bars": "ignored"
+      }
     },
     "piegraph": {
       "status": "supported",
       "attributes": {
         "width": "supported",
         "height": "supported",
-        "display-key": "unverified",
-        "display-percentage": "unverified",
-        "xrotation": "unverified",
-        "pie-height": "unverified",
-        "font-size": "unverified",
-        "key": "unverified",
-        "display-zeros": "unverified",
-        "other-label": "unverified",
-        "other-percentage": "unverified",
-        "outer-key-percentage": "unverified",
-        "box-color": "unverified",
-        "default-colors": "unverified",
-        "keybox-border-color": "unverified",
-        "light-level": "unverified",
-        "light-vector": "unverified",
-        "yrotation": "unverified",
-        "zrotation": "unverified"
+        "display-key": "supported",
+        "display-percentage": "supported",
+        "xrotation": "supported",
+        "pie-height": "supported",
+        "font-size": "unsupported",
+        "key": "unsupported",
+        "display-zeros": "supported",
+        "other-label": "supported",
+        "other-percentage": "supported",
+        "outer-key-percentage": "supported",
+        "box-color": "unsupported",
+        "default-colors": "supported",
+        "keybox-border-color": "supported",
+        "light-level": "unsupported",
+        "light-vector": "unsupported",
+        "yrotation": "supported",
+        "zrotation": "supported",
+        "key-font-size": "supported",
+        "key-color": "supported",
+        "keybox-color": "supported",
+        "outline-color": "supported"
       },
-      "note": "Rendered in Sandbox 2 (2026-12-15): a pie with brand colours per <gdata color> and a boxed key. width and height are required. The key drew with and without display-key=\"true\" (a probe without the attribute still had one), so the key is the default and display-key has no isolated effect; its documented values were not read. Rendered without error but showed no effect: display-percentage drew no percentages; xrotation with pie-height did not tilt the pie; keybox-border-color left the key border dark; whether font-size changes the key text was not checked. The key draws in BFO default font.",
-      "source": "netsuite-probe-2026-12"
+      "note": "Rendered in Sandbox 2. width and height are required. display-key takes none, boxed-bottom (the default), boxed-right, boxed-top, boxed-left, flat-outer, rotated-outer and the inner/outer pairs (flat-inner-flat-outer…): flat and rotated keys label the slices themselves; \"true\" is not a value and changes nothing. display-percentage takes inline (on the slices) or with-key (in the key). yrotation tilts the pie into 3-D, where pie-height sets its thickness (pie-height alone does nothing); xrotation and zrotation turn it. key-font-size and key-color style the key, keybox-border-color and keybox-color its box. other-percentage rolls slices below that share into one slice named by other-label; outer-key-percentage moves small slices' labels outside (with an inner key); display-zeros lists a zero slice in the key; default-colors and outline-color recolour slices and outlines. The key=\"…\" shorthand, font-size, box-color, light-level and light-vector drew no change.",
+      "source": "netsuite-probe-2026-12-verify",
+      "attributeEffects": {
+        "font-size": "ignored",
+        "key": "ignored",
+        "box-color": "ignored",
+        "light-level": "ignored",
+        "light-vector": "ignored"
+      }
     },
     "sample": {
-      "status": "unverified",
-      "attributes": {},
-      "note": "Graph or vector-drawing element listed in the BFO tag reference; its attributes were not catalogued and it was not tested in NetSuite.",
-      "source": "bfo-tags"
+      "status": "supported",
+      "attributes": {
+        "x": "supported",
+        "y": "supported"
+      },
+      "note": "A point of a <datacurve>: x and y, both required.",
+      "source": "netsuite-probe-2026-12-verify"
     },
     "simplecurve": {
-      "status": "unverified",
-      "attributes": {},
-      "note": "Graph or vector-drawing element listed in the BFO tag reference; its attributes were not catalogued and it was not tested in NetSuite.",
-      "source": "bfo-tags"
+      "status": "supported",
+      "attributes": {
+        "name": "supported",
+        "color": "supported",
+        "method": "supported"
+      },
+      "note": "A curve computed by a static Java method of one double: <simplecurve name=\"Sine\" color=\"#cc0000\" method=\"java.lang.Math.sin\"/> drew a sine wave in a <linegraph> with min-x and max-x set.",
+      "source": "netsuite-probe-2026-12-verify"
     },
     "towerbargraph": {
-      "status": "unverified",
-      "attributes": {},
-      "note": "Graph or vector-drawing element listed in the BFO tag reference; its attributes were not catalogued and it was not tested in NetSuite.",
-      "source": "bfo-tags"
+      "status": "supported",
+      "attributes": {
+        "width": "supported",
+        "height": "supported",
+        "xaxis-label": "supported",
+        "yaxis-label": "supported",
+        "xaxis-rotate": "supported",
+        "xaxis-color": "supported",
+        "xaxis-font-size": "supported",
+        "yaxis-color": "supported",
+        "yaxis-font-size": "supported",
+        "yaxis-rotate": "supported",
+        "yaxis-formatter": "supported",
+        "xaxis-formatter": "supported",
+        "min-y": "supported",
+        "max-y": "supported",
+        "axes-color": "supported",
+        "xrotation": "supported",
+        "yrotation": "supported",
+        "box-color": "supported",
+        "display-key": "supported",
+        "outline-color": "supported",
+        "xaxis": "unsupported",
+        "yaxis": "unsupported",
+        "xaxis-rotation": "unsupported",
+        "xaxis-vertical-align": "unsupported",
+        "font-size": "unsupported",
+        "display-barvalues": "supported",
+        "bar-width": "supported",
+        "bar-depth": "supported",
+        "round-bars": "supported",
+        "default-colors": "supported",
+        "keybox-color": "supported",
+        "key-font-size": "supported",
+        "key-color": "supported",
+        "xaxis-formatter-density": "unsupported"
+      },
+      "note": "Rendered in Sandbox 2. Stacks the name2 values of each <gdata name> into one tower. Axis and key attributes whose effect a render showed on this graph type: xaxis-label and yaxis-label (caption text), xaxis-rotate and yaxis-rotate (degrees), xaxis-color/-font-size and yaxis-color/-font-size, xaxis-formatter and yaxis-formatter (currency(), percentage(), none…), min-y and max-y, axes-color, xrotation and yrotation (3-D view), box-color (a box round the plot), display-key (boxed-right…), outline-color. The shorthand xaxis=\"…\" / yaxis=\"…\" and font-size drew no change, and the docs' example names xaxis-rotation and xaxis-vertical-align do nothing: use xaxis-rotate and xaxis-valign. display-barvalues, bar-width, bar-depth (with a 3-D rotation) and default-colors changed the render too. With display-key set, keybox-color, key-font-size and key-color style the key.",
+      "source": "netsuite-probe-2026-12-verify",
+      "attributeEffects": {
+        "xaxis": "ignored",
+        "yaxis": "ignored",
+        "xaxis-rotation": "ignored",
+        "xaxis-vertical-align": "ignored",
+        "font-size": "ignored",
+        "xaxis-formatter-density": "ignored"
+      }
     },
     "arcto": {
       "status": "supported",
@@ -4212,10 +4548,17 @@
       "source": "netsuite-probe-2026-12"
     },
     "bezierto": {
-      "status": "unverified",
-      "attributes": {},
-      "note": "Graph or vector-drawing element listed in the BFO tag reference; its attributes were not catalogued and it was not tested in NetSuite.",
-      "source": "bfo-tags"
+      "status": "supported",
+      "attributes": {
+        "cx1": "supported",
+        "cy1": "supported",
+        "cx2": "supported",
+        "cy2": "supported",
+        "x": "supported",
+        "y": "supported"
+      },
+      "note": "A Bézier segment of a <shapepath>: cx1, cy1, cx2, cy2 (control points) and x, y (end point) drew a curved edge where <lineto> drew a straight one.",
+      "source": "netsuite-probe-2026-12-verify"
     },
     "circle": {
       "status": "supported",
@@ -4224,16 +4567,22 @@
         "y": "supported",
         "radius": "supported",
         "background-color": "supported",
-        "border": "unverified"
+        "border": "supported",
+        "border-color": "supported"
       },
-      "note": "Rendered in Sandbox 2 (2026-12-15). Each circle is laid out as its own block, so two circles in one div stack one under the other instead of overlapping: no donut from a white circle over a coloured one.",
+      "note": "Rendered in Sandbox 2 (2026-12-15). Each circle is laid out as its own block, so two circles in one div stack one under the other instead of overlapping: no donut from a white circle over a coloured one. border sets the outline width and border-color its colour.",
       "source": "netsuite-probe-2026-12"
     },
     "ellipse": {
-      "status": "unverified",
-      "attributes": {},
-      "note": "Graph or vector-drawing element listed in the BFO tag reference; its attributes were not catalogued and it was not tested in NetSuite.",
-      "source": "bfo-tags"
+      "status": "supported",
+      "attributes": {
+        "width": "supported",
+        "height": "supported",
+        "border": "supported",
+        "background-color": "supported"
+      },
+      "note": "Draws an ellipse filling its width and height; background-color fills it and border sets the outline width.",
+      "source": "netsuite-probe-2026-12-verify"
     },
     "lineto": {
       "status": "supported",
@@ -4259,7 +4608,7 @@
         "width": "supported",
         "height": "supported",
         "background-color": "supported",
-        "border-color": "unverified"
+        "border-color": "supported"
       },
       "note": "Vector shape: background-color fills the <shapepath>. A wedge drawn with moveto/lineto/arcto rendered in Sandbox 2 (2026-12-15), with a default dark outline.",
       "source": "netsuite-probe-2026-12"
@@ -4271,82 +4620,95 @@
       "source": "netsuite-probe-2026-12"
     },
     "caption": {
-      "status": "unverified",
+      "status": "unsupported",
       "attributes": {},
-      "note": "Not in BFO's tag reference or userguide; not tested in NetSuite. Expect it to be ignored or to fail the XML/BFO parse.",
-      "source": "bfo-tags"
+      "note": "Dropped with its text: a <caption> inside a table drew nothing, and the table was unchanged. Put the caption in a row or a paragraph above the table.",
+      "source": "netsuite-probe-2026-12-verify",
+      "effect": "ignored"
     },
     "col": {
-      "status": "unverified",
+      "status": "unsupported",
       "attributes": {},
-      "note": "Not in BFO's tag reference or userguide; not tested in NetSuite. Expect it to be ignored or to fail the XML/BFO parse.",
-      "source": "bfo-tags"
+      "note": "No effect: a width on <col>, inside <colgroup> or directly in the table, did not size the column. Put the width on the cells.",
+      "source": "netsuite-probe-2026-12-verify",
+      "effect": "ignored"
     },
     "colgroup": {
-      "status": "unverified",
+      "status": "unsupported",
       "attributes": {},
-      "note": "Not in BFO's tag reference or userguide; not tested in NetSuite. Expect it to be ignored or to fail the XML/BFO parse.",
-      "source": "bfo-tags"
+      "note": "No effect: column widths set through <colgroup><col width> were not applied. Put the width on the cells.",
+      "source": "netsuite-probe-2026-12-verify",
+      "effect": "ignored"
     },
     "font": {
-      "status": "unverified",
+      "status": "unsupported",
       "attributes": {},
-      "note": "Not in BFO's tag reference or userguide; not tested in NetSuite. Expect it to be ignored or to fail the XML/BFO parse.",
-      "source": "bfo-tags"
+      "note": "The text draws, but color, size and face are ignored, and the space after the closing tag is lost (\"text plain\" drew as \"textplain\"). Use <span style>.",
+      "source": "netsuite-probe-2026-12-verify",
+      "effect": "ignored"
     },
     "center": {
-      "status": "unverified",
+      "status": "unsupported",
       "attributes": {},
-      "note": "Not in BFO's tag reference or userguide; not tested in NetSuite. Expect it to be ignored or to fail the XML/BFO parse.",
-      "source": "bfo-tags"
+      "note": "The element is ignored: its children draw, uncentred. Use align=\"center\".",
+      "source": "netsuite-probe-2026-12-verify",
+      "effect": "ignored"
     },
     "label": {
-      "status": "unverified",
+      "status": "unsupported",
       "attributes": {},
-      "note": "Not in BFO's tag reference or userguide; not tested in NetSuite. Expect it to be ignored or to fail the XML/BFO parse.",
-      "source": "bfo-tags"
+      "note": "Draws its text as an ordinary paragraph; nothing else.",
+      "source": "netsuite-probe-2026-12-verify",
+      "effect": "ignored"
     },
     "select": {
-      "status": "unverified",
+      "status": "unsupported",
       "attributes": {},
-      "note": "Not in BFO's tag reference or userguide; not tested in NetSuite. Expect it to be ignored or to fail the XML/BFO parse.",
-      "source": "bfo-tags"
+      "note": "Failed the render (UNEXPECTED_ERROR), with <option> children.",
+      "source": "netsuite-probe-2026-12-verify",
+      "effect": "breaks"
     },
     "textarea": {
-      "status": "unverified",
+      "status": "unsupported",
       "attributes": {},
-      "note": "Not in BFO's tag reference or userguide; not tested in NetSuite. Expect it to be ignored or to fail the XML/BFO parse.",
-      "source": "bfo-tags"
+      "note": "Draws its text as an ordinary paragraph, with no field box. For a form field use <input>.",
+      "source": "netsuite-probe-2026-12-verify",
+      "effect": "ignored"
     },
     "button": {
-      "status": "unverified",
+      "status": "unsupported",
       "attributes": {},
-      "note": "Not in BFO's tag reference or userguide; not tested in NetSuite. Expect it to be ignored or to fail the XML/BFO parse.",
-      "source": "bfo-tags"
+      "note": "Draws its text as an ordinary paragraph, with no button. For a push button use <input type=\"button\">.",
+      "source": "netsuite-probe-2026-12-verify",
+      "effect": "ignored"
     },
     "iframe": {
-      "status": "unverified",
+      "status": "unsupported",
       "attributes": {},
-      "note": "Not in BFO's tag reference or userguide; not tested in NetSuite. Expect it to be ignored or to fail the XML/BFO parse.",
-      "source": "bfo-tags"
+      "note": "The element draws nothing; child elements inside it draw as if it were not there.",
+      "source": "netsuite-probe-2026-12-verify",
+      "effect": "ignored"
     },
     "video": {
-      "status": "unverified",
+      "status": "unsupported",
       "attributes": {},
-      "note": "Not in BFO's tag reference or userguide; not tested in NetSuite. Expect it to be ignored or to fail the XML/BFO parse.",
-      "source": "bfo-tags"
+      "note": "The element draws nothing; child elements inside it draw as if it were not there.",
+      "source": "netsuite-probe-2026-12-verify",
+      "effect": "ignored"
     },
     "audio": {
-      "status": "unverified",
+      "status": "unsupported",
       "attributes": {},
-      "note": "Not in BFO's tag reference or userguide; not tested in NetSuite. Expect it to be ignored or to fail the XML/BFO parse.",
-      "source": "bfo-tags"
+      "note": "The element draws nothing; child elements inside it draw as if it were not there.",
+      "source": "netsuite-probe-2026-12-verify",
+      "effect": "ignored"
     },
     "canvas": {
-      "status": "unverified",
+      "status": "unsupported",
       "attributes": {},
-      "note": "Not in BFO's tag reference or userguide; not tested in NetSuite. Expect it to be ignored or to fail the XML/BFO parse.",
-      "source": "bfo-tags"
+      "note": "The element draws nothing; child elements inside it draw as if it were not there.",
+      "source": "netsuite-probe-2026-12-verify",
+      "effect": "ignored"
     },
     "svg": {
       "status": "unsupported",
@@ -4365,21 +4727,25 @@
         "none": "supported",
         "flex": "unsupported",
         "grid": "unsupported",
-        "inline-block": "unverified",
+        "inline-block": "unsupported",
         "inline-flex": "unsupported",
         "inline-grid": "unsupported",
-        "table": "unverified",
-        "table-cell": "unverified",
-        "list-item": "unverified"
+        "table": "unsupported",
+        "table-cell": "unsupported",
+        "list-item": "unsupported"
       },
-      "note": "BFO documents only block, inline and none. flex and grid are ignored: children stack vertically (sandbox probe). inline-block, table, table-cell and list-item are not documented values.",
-      "source": "netsuite-probe-2026-10",
+      "note": "BFO documents only block, inline and none. Sandbox renders: flex, grid, inline-flex, inline-grid, inline-block, table, table-cell and list-item are all ignored, and the element stays a block (children stack).",
+      "source": "netsuite-probe-2026-12-verify",
       "effect": "ignored",
       "valueEffects": {
         "flex": "ignored",
         "grid": "ignored",
-        "inline-flex": "unknown",
-        "inline-grid": "unknown"
+        "inline-flex": "ignored",
+        "inline-grid": "ignored",
+        "inline-block": "ignored",
+        "table": "ignored",
+        "table-cell": "ignored",
+        "list-item": "ignored"
       }
     },
     "position": {
@@ -4388,14 +4754,15 @@
         "relative": "supported",
         "absolute": "partial",
         "fixed": "partial",
-        "sticky": "unverified"
+        "sticky": "unsupported"
       },
-      "note": "absolute is placed relative to its parent and cannot be a child of body. In a NetSuite sandbox (2026-10), absolute on a direct child of body failed the render (UNEXPECTED_ERROR); inside a table cell, a div or a position:relative parent it rendered. fixed behaves the same on a direct child of body: it failed the render inline (on a div and on a p) and through a <style> rule matching one; inside a table cell it rendered, misplaced (sandbox probe 2026-12-15, correcting the 2026-10 reading that fixed always fails). sticky is not a BFO value (use a background-macro for fixed placement).",
+      "note": "absolute is placed relative to its parent and cannot be a child of body. In a NetSuite sandbox (2026-10), absolute on a direct child of body failed the render (UNEXPECTED_ERROR); inside a table cell, a div or a position:relative parent it rendered. fixed behaves the same on a direct child of body: it failed the render inline (on a div and on a p) and through a <style> rule matching one; inside a table cell it rendered, misplaced (sandbox probe 2026-12-15, correcting the 2026-10 reading that fixed always fails). sticky is ignored: the block draws as it does with no position (top and left offset a block either way). Use a background-macro for fixed placement.",
       "source": "netsuite-probe-2026-10",
       "effect": "breaks",
       "valueEffects": {
         "absolute": "breaks",
-        "fixed": "breaks"
+        "fixed": "breaks",
+        "sticky": "ignored"
       }
     },
     "top": {
@@ -4410,21 +4777,21 @@
     },
     "bottom": {
       "status": "unsupported",
-      "note": "Not used for positioning (userguide, CSS2 differences, 9.4).",
-      "source": "bfo-userguide",
-      "effect": "unknown"
+      "note": "Not used for positioning (userguide, CSS2 differences, 9.4). Sandbox render: ignored, no error. left and top do offset a block.",
+      "source": "netsuite-probe-2026-12-verify",
+      "effect": "ignored"
     },
     "right": {
       "status": "unsupported",
-      "note": "Not used for positioning (userguide, CSS2 differences, 9.4).",
-      "source": "bfo-userguide",
-      "effect": "unknown"
+      "note": "Not used for positioning (userguide, CSS2 differences, 9.4). Sandbox render: ignored, no error. left and top do offset a block.",
+      "source": "netsuite-probe-2026-12-verify",
+      "effect": "ignored"
     },
     "z-index": {
       "status": "unsupported",
-      "note": "Later elements are always drawn over earlier ones (userguide, CSS2 differences, 9.9.1).",
-      "source": "bfo-userguide",
-      "effect": "unknown"
+      "note": "Later elements are always drawn over earlier ones (userguide, CSS2 differences, 9.9.1). Sandbox render: ignored, no error. Later elements draw over earlier ones.",
+      "source": "netsuite-probe-2026-12-verify",
+      "effect": "ignored"
     },
     "float": {
       "status": "supported",
@@ -4455,11 +4822,11 @@
         "scroll": "unsupported",
         "auto": "unsupported"
       },
-      "note": "Only visible and hidden. Do not nest overflow:hidden deeper than 12 (Acrobat 4) or 28 levels.",
-      "source": "bfo-css",
+      "note": "visible and hidden only: hidden clipped text that stuck out of its box. scroll and auto drew as visible (sandbox render). Do not nest overflow:hidden deeper than 12 (Acrobat 4) or 28 levels.",
+      "source": "netsuite-probe-2026-12-verify",
       "valueEffects": {
-        "scroll": "unknown",
-        "auto": "unknown"
+        "scroll": "ignored",
+        "auto": "ignored"
       }
     },
     "visibility": {
@@ -4483,25 +4850,26 @@
     },
     "max-width": {
       "status": "unsupported",
-      "note": "Ignored (userguide, CSS2 differences, 10.4).",
-      "source": "bfo-userguide",
-      "effect": "unknown"
+      "note": "Ignored (userguide, CSS2 differences, 10.4). Sandbox render: ignored, no error.",
+      "source": "netsuite-probe-2026-12-verify",
+      "effect": "ignored"
     },
     "max-height": {
       "status": "unsupported",
-      "note": "Ignored (userguide, CSS2 differences, 10.7).",
-      "source": "bfo-userguide",
-      "effect": "unknown"
+      "note": "Ignored (userguide, CSS2 differences, 10.7). Sandbox render: ignored, no error. A height smaller than the content does not clip it either.",
+      "source": "netsuite-probe-2026-12-verify",
+      "effect": "ignored"
     },
     "min-width": {
-      "status": "unverified",
-      "note": "Not mentioned in the BFO attribute index or the CSS2 differences list.",
-      "source": "bfo-css"
+      "status": "unsupported",
+      "note": "Ignored: a render with it matched a render without it. Tried on a td and a div.",
+      "source": "netsuite-probe-2026-12-verify",
+      "effect": "ignored"
     },
     "min-height": {
-      "status": "unverified",
-      "note": "Not mentioned in the BFO attribute index or the CSS2 differences list.",
-      "source": "bfo-css"
+      "status": "supported",
+      "note": "Works: a div with min-height:60pt drew 60pt tall, as with height:60pt.",
+      "source": "netsuite-probe-2026-12-verify"
     },
     "margin": {
       "status": "supported",
@@ -4514,9 +4882,10 @@
       "source": "bfo-css"
     },
     "box-sizing": {
-      "status": "unverified",
-      "note": "Not in the BFO attribute index. BFO's width includes margin, border and padding (width attribute page).",
-      "source": "bfo-css"
+      "status": "unsupported",
+      "note": "Ignored: a render with it matched a render without it. BFO's width already includes padding and border.",
+      "source": "netsuite-probe-2026-12-verify",
+      "effect": "ignored"
     },
     "border": {
       "status": "supported",
@@ -4548,19 +4917,20 @@
         "ridge": "unsupported",
         "inset": "unsupported",
         "outset": "unsupported",
-        "none": "unverified",
-        "hidden": "unverified"
+        "none": "supported",
+        "hidden": "unsupported"
       },
-      "note": "double, groove, ridge, inset and outset are not used (userguide, CSS2 differences, 8.5.3).",
-      "source": "bfo-css",
+      "note": "none removes the border. hidden, double, groove, ridge, inset and outset all draw as a solid border (sandbox render); the dotted and dashed styles are BFO's.",
+      "source": "netsuite-probe-2026-12-verify",
       "valueEffects": {
-        "double": "unknown",
-        "groove": "unknown",
-        "ridge": "unknown",
-        "inset": "unknown",
-        "outset": "unknown"
+        "double": "ignored",
+        "groove": "ignored",
+        "ridge": "ignored",
+        "inset": "ignored",
+        "outset": "ignored",
+        "hidden": "ignored"
       },
-      "effect": "unknown"
+      "effect": "ignored"
     },
     "border-radius": {
       "status": "unsupported",
@@ -4575,30 +4945,33 @@
     },
     "border-collapse": {
       "status": "unsupported",
-      "note": "The collapsing border model is not implemented and borders are always drawn around empty cells (userguide, CSS2 differences, 17.6). Whether NetSuite ignores or rejects the property was not tested.",
-      "source": "bfo-userguide",
-      "effect": "unknown"
+      "note": "The collapsing border model is not implemented and borders are always drawn around empty cells (userguide, CSS2 differences, 17.6). Sandbox render: ignored, no error. NetSuite accepts it and draws the cell borders unchanged.",
+      "source": "netsuite-probe-2026-12-verify",
+      "effect": "ignored"
     },
     "border-spacing": {
-      "status": "unverified",
-      "note": "Not in the BFO attribute index; use the cellmargin attribute instead of cellspacing.",
-      "source": "netsuite-html4-differences"
+      "status": "unsupported",
+      "note": "Ignored: a render with it matched a render without it. Use cellmargin on the table.",
+      "source": "netsuite-probe-2026-12-verify",
+      "effect": "ignored"
     },
     "box-shadow": {
-      "status": "unverified",
-      "note": "Not in the BFO attribute index; not tested.",
-      "source": "bfo-css"
+      "status": "unsupported",
+      "note": "Ignored: a render with it matched a render without it.",
+      "source": "netsuite-probe-2026-12-verify",
+      "effect": "ignored"
     },
     "text-shadow": {
       "status": "unsupported",
-      "note": "Ignored (userguide, CSS2 differences, 16.4).",
-      "source": "bfo-userguide",
-      "effect": "unknown"
+      "note": "Ignored (userguide, CSS2 differences, 16.4). Sandbox render: ignored, no error.",
+      "source": "netsuite-probe-2026-12-verify",
+      "effect": "ignored"
     },
     "opacity": {
-      "status": "unverified",
-      "note": "Not in the BFO attribute index; not tested.",
-      "source": "bfo-css"
+      "status": "unsupported",
+      "note": "Ignored: a render with it matched a render without it. For a translucent fill use alpha(40%, #rrggbb).",
+      "source": "netsuite-probe-2026-12-verify",
+      "effect": "ignored"
     },
     "background-color": {
       "status": "supported",
@@ -4636,23 +5009,24 @@
       "source": "bfo-css"
     },
     "background-position": {
-      "status": "unverified",
-      "note": "The userguide box-model text says background-position, but the attribute index only has background-image-position; docs conflict, not tested.",
-      "source": "bfo-userguide"
+      "status": "supported",
+      "note": "Has an effect: with background-position:right bottom the image drew at its own size, anchored to that corner and cropped, where it is otherwise stretched to the block. BFO's documented name is background-image-position.",
+      "source": "netsuite-probe-2026-12-verify"
     },
     "background-size": {
-      "status": "unverified",
-      "note": "Not in the BFO attribute index; not tested.",
-      "source": "bfo-css"
+      "status": "unsupported",
+      "note": "Ignored: a render with it matched a render without it. The image stays stretched to the block; size the block or use background-image-dpi.",
+      "source": "netsuite-probe-2026-12-verify",
+      "effect": "ignored"
     },
     "background": {
-      "status": "unverified",
-      "note": "Shorthand not in the BFO attribute index; use background-color and background-image.",
-      "source": "bfo-css"
+      "status": "supported",
+      "note": "background:#cc0000 drew the same as background-color. With url(…) the block changed too, but not as background-image does: keep images in background-image.",
+      "source": "netsuite-probe-2026-12-verify"
     },
     "background-pdf": {
       "status": "unverified",
-      "note": "Extended Edition feature of BFO; not tested in NetSuite.",
+      "note": "Extended Edition feature of BFO. A background-pdf URL that does not exist was ignored without an error; no PDF file URL was available to test a real one.",
       "source": "bfo-userguide"
     },
     "color": {
@@ -4675,14 +5049,24 @@
       "values": {
         "normal": "supported",
         "bold": "supported",
-        "bolder": "unverified",
-        "lighter": "unverified",
-        "600": "unverified",
-        "700": "unverified"
+        "bolder": "supported",
+        "lighter": "supported",
+        "600": "supported",
+        "700": "supported",
+        "100": "supported",
+        "200": "supported",
+        "300": "supported",
+        "400": "supported",
+        "500": "supported",
+        "800": "supported",
+        "900": "unsupported"
       },
-      "note": "BFO recognises only normal and bold; numeric weights are not documented.",
-      "source": "bfo-css",
-      "effect": "unknown"
+      "note": "Sandbox render: bolder and 500, 600, 700 and 800 draw bold; lighter, 100 to 400 and 900 draw normal. Write normal or bold.",
+      "source": "netsuite-probe-2026-12-verify",
+      "effect": "ignored",
+      "valueEffects": {
+        "900": "ignored"
+      }
     },
     "font-style": {
       "status": "supported",
@@ -4717,9 +5101,9 @@
     },
     "font-size-adjust": {
       "status": "unsupported",
-      "note": "Ignored (userguide, CSS2 differences, 15.2.4).",
-      "source": "bfo-userguide",
-      "effect": "unknown"
+      "note": "Ignored (userguide, CSS2 differences, 15.2.4). Sandbox render: ignored, no error.",
+      "source": "netsuite-probe-2026-12-verify",
+      "effect": "ignored"
     },
     "line-height": {
       "status": "supported",
@@ -4733,9 +5117,9 @@
     },
     "word-spacing": {
       "status": "unsupported",
-      "note": "Not used; see justification-ratio (userguide, CSS2 differences, 16.5).",
-      "source": "bfo-userguide",
-      "effect": "unknown"
+      "note": "Not used; see justification-ratio (userguide, CSS2 differences, 16.5). Sandbox render: ignored, no error. letter-spacing works.",
+      "source": "netsuite-probe-2026-12-verify",
+      "effect": "ignored"
     },
     "text-align": {
       "status": "supported",
@@ -4763,13 +5147,13 @@
         "overline": "unsupported",
         "blink": "unsupported"
       },
-      "note": "overline and blink are not valid (userguide, CSS2 differences, 16.3).",
-      "source": "bfo-css",
+      "note": "overline and blink are not valid (userguide, CSS2 differences, 16.3). Sandbox render: both draw as no decoration.",
+      "source": "netsuite-probe-2026-12-verify",
       "valueEffects": {
-        "overline": "unknown",
-        "blink": "unknown"
+        "overline": "ignored",
+        "blink": "ignored"
       },
-      "effect": "unknown"
+      "effect": "ignored"
     },
     "text-transform": {
       "status": "supported",
@@ -4804,11 +5188,14 @@
         "nowrap": "supported",
         "pre": "supported",
         "forced": "supported",
-        "pre-wrap": "unverified",
-        "pre-line": "unverified"
+        "pre-wrap": "supported",
+        "pre-line": "unsupported"
       },
-      "note": "forced is a BFO addition; whitespace (no hyphen) is a synonym.",
-      "source": "bfo-css"
+      "note": "forced is a BFO addition; whitespace (no hyphen) is a synonym. Sandbox render: pre-wrap keeps spaces and line breaks and still wraps at the edge; pre-line is ignored and draws as normal.",
+      "source": "netsuite-probe-2026-12-verify",
+      "valueEffects": {
+        "pre-line": "ignored"
+      }
     },
     "word-break": {
       "status": "supported",
@@ -4851,9 +5238,9 @@
         "avoid": "supported",
         "always": "supported"
       },
-      "note": "Only recognised on direct children of body (tr also accepts join). Use <pbr/> for explicit page breaks.",
-      "source": "bfo-userguide",
-      "effect": "unknown"
+      "note": "Only recognised on direct children of body (tr also accepts join). Use <pbr/> for explicit page breaks. Sandbox render: on a paragraph inside a table cell it was ignored; on a direct child of body it broke the page.",
+      "source": "netsuite-probe-2026-12-verify",
+      "effect": "ignored"
     },
     "page-break-after": {
       "status": "partial",
@@ -4862,9 +5249,9 @@
         "avoid": "supported",
         "always": "supported"
       },
-      "note": "Only recognised on direct children of body.",
-      "source": "bfo-userguide",
-      "effect": "unknown"
+      "note": "Only recognised on direct children of body. Sandbox render: on a paragraph inside a table cell it was ignored; on a direct child of body it broke the page.",
+      "source": "netsuite-probe-2026-12-verify",
+      "effect": "ignored"
     },
     "page-break-inside": {
       "status": "partial",
@@ -4872,9 +5259,9 @@
         "auto": "supported",
         "avoid": "supported"
       },
-      "note": "Only recognised on direct children of body; only table, ul, ol, p, pre, h1-h4 and blockquote can split across pages.",
-      "source": "bfo-userguide",
-      "effect": "unknown"
+      "note": "Only recognised on direct children of body; only table, ul, ol, p, pre, h1-h4 and blockquote can split across pages. Sandbox render: avoid on a table that is a direct child of body moved the whole table to the next page instead of splitting it.",
+      "source": "netsuite-probe-2026-12-verify",
+      "effect": "ignored"
     },
     "orphans": {
       "status": "supported",
@@ -4897,9 +5284,10 @@
       "source": "netsuite-probe-2026-12"
     },
     "list-style-type": {
-      "status": "unverified",
-      "note": "BFO's own attribute is marker-type; list-style-type was not found in a fetched source.",
-      "source": "bfo-css"
+      "status": "unsupported",
+      "note": "Ignored: a render with it matched a render without it. Use BFO's marker-type attribute: <ol marker-type=\"upper-roman\"> drew I., II.",
+      "source": "netsuite-probe-2026-12-verify",
+      "effect": "ignored"
     },
     "marker-type": {
       "status": "supported",
@@ -4907,43 +5295,46 @@
       "source": "bfo-css"
     },
     "transform": {
-      "status": "unverified",
-      "note": "Not in the BFO attribute index; use rotate. Not tested.",
-      "source": "bfo-css"
+      "status": "unsupported",
+      "note": "Ignored: a render with it matched a render without it. Use the rotate attribute.",
+      "source": "netsuite-probe-2026-12-verify",
+      "effect": "ignored"
     },
     "transition": {
-      "status": "unverified",
-      "note": "Not applicable to PDF; not tested.",
-      "source": "bfo-css"
+      "status": "unsupported",
+      "note": "Ignored: a render with it matched a render without it.",
+      "source": "netsuite-probe-2026-12-verify",
+      "effect": "ignored"
     },
     "cursor": {
-      "status": "unverified",
-      "note": "Not applicable to PDF; not tested.",
-      "source": "bfo-css"
+      "status": "unsupported",
+      "note": "Ignored: a render with it matched a render without it.",
+      "source": "netsuite-probe-2026-12-verify",
+      "effect": "ignored"
     },
     "content": {
       "status": "unsupported",
-      "note": "Generated content is handled differently in BFO (userguide, CSS2 differences, 12).",
-      "source": "bfo-userguide",
-      "effect": "unknown"
+      "note": "Generated content is handled differently in BFO (userguide, CSS2 differences, 12). Sandbox render: ignored, no error. A ::before or :before rule draws nothing.",
+      "source": "netsuite-probe-2026-12-verify",
+      "effect": "ignored"
     },
     "@import": {
       "status": "unsupported",
-      "note": "At-rules (@import, @charset) are not supported (userguide, CSS2 differences, 4.1.5); load stylesheets with <link type=\"stylesheet\">.",
-      "source": "bfo-userguide",
-      "effect": "unknown"
+      "note": "At-rules (@import, @charset) are not supported (userguide, CSS2 differences, 4.1.5); load stylesheets with <link type=\"stylesheet\">. Sandbox render: NetSuite does not fail, but it drops EVERY rule in the <style> block that contains the at-rule, before or after it; rules in another <style> block still apply.",
+      "source": "netsuite-probe-2026-12-verify",
+      "effect": "ignored"
     },
     "@media": {
       "status": "unsupported",
-      "note": "Media types are not used; there is only one medium, PDF (userguide, CSS2 differences, 7).",
-      "source": "bfo-userguide",
-      "effect": "unknown"
+      "note": "Media types are not used; there is only one medium, PDF (userguide, CSS2 differences, 7). Sandbox render: NetSuite does not fail, but it drops EVERY rule in the <style> block that contains the at-rule, before or after it; rules in another <style> block still apply.",
+      "source": "netsuite-probe-2026-12-verify",
+      "effect": "ignored"
     },
     "@page": {
       "status": "unsupported",
-      "note": "The @page rule is not used; set size and margins on body/pbr (userguide, CSS2 differences, 13.1).",
-      "source": "bfo-userguide",
-      "effect": "unknown"
+      "note": "The @page rule is not used; set size and margins on body/pbr (userguide, CSS2 differences, 13.1). Sandbox render: NetSuite does not fail, but it drops EVERY rule in the <style> block that contains the at-rule, before or after it; rules in another <style> block still apply.",
+      "source": "netsuite-probe-2026-12-verify",
+      "effect": "ignored"
     }
   },
   "selectors": {
@@ -4975,7 +5366,7 @@
       ":before",
       ":after"
     ],
-    "note": "BFO uses only :lang, :first-child and the custom :last-child pseudo selectors (userguide, CSS2 differences, 5.11); CSS parse errors throw instead of being skipped (4.2).",
+    "note": "BFO uses only :lang, :first-child and the custom :last-child pseudo selectors (userguide, CSS2 differences, 5.11). Sandbox renders (2026-12-15): :first-child and :last-child work. A rule with :hover is applied to every element its selector matches, as if the pseudo-class were not there. A ::before rule is dropped. An at-rule, an unbalanced brace or one declaration with an empty value (color: ;) makes NetSuite drop every rule in that <style> block without an error; an unknown property or a bad value in a style attribute is ignored on its own.",
     "source": "bfo-userguide"
   },
   "netsuiteCaveats": [
@@ -5022,6 +5413,10 @@
     {
       "text": "A <tr>, <td>, <th> or <thead> outside its <table> or <tr> (a stray row in <body> or a <p>, a cell straight in <table>) failed the render with UNEXPECTED_ERROR; rows emitted by a <#macro> called inside a table rendered.",
       "source": "netsuite-probe-2026-10"
+    },
+    {
+      "text": "An at-rule (@media, @import, @page), an unbalanced brace or a declaration with an empty value makes NetSuite drop every rule in that <style> block, silently. A rule with :hover applies to every element its selector matches.",
+      "source": "netsuite-probe-2026-12-verify"
     }
   ],
   "freemarker": {
@@ -5049,7 +5444,6 @@
       "date_if_unknown",
       "datetime",
       "datetime_if_unknown",
-      "dedent",
       "default",
       "double",
       "drop_while",
@@ -5071,7 +5465,6 @@
       "has_next",
       "html",
       "if_exists",
-      "indent",
       "index",
       "index_of",
       "int",
@@ -5131,7 +5524,6 @@
       "last_index_of",
       "left_pad",
       "length",
-      "lines",
       "long",
       "lower_abc",
       "lower_case",
@@ -5196,7 +5588,6 @@
       "with_args",
       "with_args_last",
       "word_list",
-      "wrap",
       "xhtml",
       "xml"
     ],
@@ -5273,7 +5664,7 @@
       "netsuiteModifiers": "netsuite-body-fields",
       "deprecatedBuiltins": "freemarker-deprecated-builtins"
     },
-    "note": "Names come from the FreeMarker manual's alphabetical indexes (NetSuite runs 2.3.34 per the sandbox probe; its help lists 2.3.26). is_* and iso_* variants were expanded from the expert and date built-in pages, truncate_* and json_string/url_path from the string page. The index pages are the only source for names like switch and with_args: they were not render-tested. default, exists, if_exists and web_safe are deprecated but still valid (freemarker-deprecated-builtins); ?exists appears in a real a NetSuite sandbox template."
+    "note": "Names come from the FreeMarker manual's alphabetical indexes (NetSuite runs 2.3.34 per the sandbox probe; its help lists 2.3.26). is_* and iso_* variants were expanded from the expert and date built-in pages, truncate_* and json_string/url_path from the string page. Parse-tested in Sandbox 2 on 2026-12-15: NetSuite's parser accepts every built-in listed here (loop-variable built-ins on a loop variable, ?filter/?map/?then/?switch with arguments, ?esc and ?no_esc inside an XML <#outputformat>), and every directive listed rendered. dedent, indent, lines and wrap from the manual's index are not in NetSuite's FreeMarker: each fails the render, so they were removed. default, exists, if_exists and web_safe are deprecated but still valid (freemarker-deprecated-builtins); ?exists appears in a real NetSuite sandbox template."
   },
   "entityStatus": {
     "nbsp": {

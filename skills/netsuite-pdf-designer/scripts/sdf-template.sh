@@ -95,6 +95,9 @@ command_create() {
     shift
   done
   [ -n "$title" ] && [ -n "$printtype" ] || usage
+  # A custom record's template is tied to its record type by a <recordtype> reference, which this object does not carry.
+  [ "$(printf '%s' "$printtype" | tr '[:lower:]' '[:upper:]')" != "CUSTOMRECORD" ] \
+    || refuse "create cannot make a CUSTOMRECORD template: the object needs a <recordtype> reference to its custom record type, which create does not write. Create it in NetSuite for that record type, then edit it with stage and deploy"
   require_project "$project_dir"
   write_deploy_xml "$project_dir" || exit 1
   [ -r "$draft_file" ] || refuse "cannot read draft $draft_file"
