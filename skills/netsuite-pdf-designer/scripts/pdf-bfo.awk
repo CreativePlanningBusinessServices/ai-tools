@@ -210,9 +210,11 @@ function report_tag_text(text, offset, name,   hint) {
   report("ERROR", offset, "xml.tag-text", "\"" text "\" inside the <" name "> tag is not a name=\"value\" attribute, so the XML does not parse; NetSuite fails the render" hint)
 }
 # Sandbox probes (2026-12-15): on a graph these attributes take keywords, and any other value ("true") draws nothing.
-function check_keyword_value(name, attribute_name, value, offset) {
-  # A value FreeMarker computes (x's for ${…}, a run of spaces for a directive) is only known at render time.
-  if (name !~ /graph$/ || value ~ /xxx|    /) return
+function check_keyword_value(name, attribute_name, value, offset,   compact) {
+  # A value FreeMarker computes (x's for ${…}, a run of spaces for a directive) is only known at render time. Split
+  # across lines, the blanking is broken up by the line break, so it is looked for with the whitespace taken out too.
+  compact = value; gsub(/[ \t\r\n]/, "", compact)
+  if (name !~ /graph$/ || value ~ /xxx|    / || compact ~ /xxx/ || compact == "") return
   value = trim(value)
   if (index(" " keywordValues[attribute_name] " ", " " tolower(value) " ")) return
   report("WARN", offset, "bfo.attribute-value", "<" name " " attribute_name "=\"" value "\"> draws nothing: " attribute_name " takes " keywordText[attribute_name])

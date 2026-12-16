@@ -356,6 +356,9 @@ cat > "$tmp/graph-values.xml" <<'XML'
 <piegraph width="120" height="120" display-key="flat-outer" display-percentage="with-key" yrotation="30" pie-height="40" key-font-size="9"><gdata name="A" value="1" /></piegraph>
 <bargraph width="300" height="150" display-barvalues="top" xaxis-rotate="90" xaxis-label="Kind" display-key="${keyPlacement}"><gdata name="B" value="2" /></bargraph>
 <piegraph width="120" height="120" display-key="<#if wide>boxed-right<#else>none</#if>" display-percentage="<#if wide>inline</#if>"><gdata name="A" value="1" /></piegraph>
+<piegraph width="120" height="120" display-key="${
+k}" display-percentage="<#if
+w>inline</#if>"><gdata name="A" value="1" /></piegraph>
 <multibargraph width="300" height="150" yaxis-formatter="currency()"><gdata name="2025" name2="Q1" value="2" /></multibargraph>
 <linegraph width="300" height="150" line-thickness="2"><datacurve name="A" color="#cc0000" marker="circle"><sample x="1" y="2" /></datacurve></linegraph>
 </body>
