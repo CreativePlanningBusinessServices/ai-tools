@@ -1,9 +1,9 @@
 # Installing the CP RESTlets: runbook for an agent
 
-The five NetSuite skills (`netsuite-saved-search`, `netsuite-file-cabinet`, `netsuite-mr-driver`,
-`netsuite-email-designer`, `netsuite-pdf-designer`) send you here when their RESTlet is missing from an account, or when
-its deployment is undeployed or not released. This folder is the SDF package that holds all five
-RESTlets; it installs with the SuiteCloud CLI, and the same steps upgrade or repair an existing
+The six NetSuite skills (`netsuite-saved-search`, `netsuite-file-cabinet`, `netsuite-mr-driver`,
+`netsuite-email-designer`, `netsuite-pdf-designer`, `netsuite-workbook`) send you here when their RESTlet is
+missing from an account, or when its deployment is undeployed or not released. This folder is the SDF package
+that holds all six RESTlets; it installs with the SuiteCloud CLI, and the same steps upgrade or repair an existing
 install. The steps for a person doing this by hand are in the repo README.
 
 Nothing below step 1 that touches the account runs until the user has said yes for that account.
@@ -12,14 +12,14 @@ Nothing below step 1 that touches the account runs until the user has said yes f
 
 - the account: the `netsuite-cli` alias, its account id (`netsuite-cli account list`), and whether
   that's production or a sandbox (a sandbox id ends in `_SB<n>`; a bare number is production);
-- what gets installed: the package is all-or-nothing, so it's all five CP RESTlets (saved search,
-  File Cabinet, Map/Reduce driver, email template, PDF template), not only the one the task needs. They arrive
-  as scripts named "CP | …" with their files under `/SuiteScripts/CreativePlanning/`. The
-  Map/Reduce driver is released to Administrator only; the other four to all internal roles;
-- which of the five are already there (read-only, so run it before asking):
+- what gets installed: the package is all-or-nothing, so it's all six CP RESTlets (saved search,
+  File Cabinet, Map/Reduce driver, email template, PDF template, workbook), not only the one the task needs. They
+  arrive as scripts named "CP | …" with their files under `/SuiteScripts/CreativePlanning/`. The
+  Map/Reduce driver is released to Administrator only; the other five to all internal roles;
+- which of the six are already there (read-only, so run it before asking):
 
   ```bash
-  netsuite-cli suiteql --account <alias> "SELECT scriptid FROM script WHERE scriptid IN ('customscript_cp_saved_search_rl', 'customscript_cp_file_cabinet_rl', 'customscript_cp_mr_driver_rl', 'customscript_cp_email_template_rl', 'customscript_cp_pdf_template_rl')"
+  netsuite-cli suiteql --account <alias> "SELECT scriptid FROM script WHERE scriptid IN ('customscript_cp_saved_search_rl', 'customscript_cp_file_cabinet_rl', 'customscript_cp_mr_driver_rl', 'customscript_cp_email_template_rl', 'customscript_cp_pdf_template_rl', 'customscript_cp_workbook_rl')"
   ```
 
   For each one that is, the deploy sets its deployment back to deployed and Released and replaces
@@ -64,9 +64,9 @@ suitecloud project:deploy
 ```
 
 Run the real deploy only if validation finished without errors (its warning about `<allroles>`
-is expected) and every object line in the preview names one of the five scripts or its
+is expected) and every object line in the preview names one of the six scripts or its
 deployment, like these two for each of `saved_search`, `file_cabinet`, `mr_driver`,
-`email_template` and `pdf_template`:
+`email_template`, `pdf_template` and `workbook`:
 
 ```
 Update object -- customscript_cp_saved_search_rl (restlet)
@@ -87,3 +87,8 @@ means SuiteScript is off in the account; turning features on is the user's call.
 It's read-only and every line should read `PASS`. Report the result and mention that this folder
 now points at that account (`project.json`). If a line failed, show the user the output; carry on
 with what they originally asked for only if the lines for the RESTlet that task needs passed.
+
+If "workbook: list the datasets" is the only line that fails, either the SuiteAnalytics Workbook feature is
+off in this account (Setup > Company > Enable Features > Analytics), or the role behind the alias lacks the
+permission of the same name (Permissions > Reports, level Edit). The other RESTlets work without them;
+changing either is the user's call.

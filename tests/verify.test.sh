@@ -6,9 +6,11 @@ source "$here/lib.sh"
 tmp="$(mktemp -d)"; trap 'rm -rf "$tmp"' EXIT
 pkg="$tmp/pkg"
 js_root="$pkg/FileCabinet/SuiteScripts/CreativePlanning"
-for file in RESTlet/cp_saved_search_rl.js RESTlet/cp_file_cabinet_rl.js RESTlet/cp_mr_driver_rl.js RESTlet/cp_email_template_rl.js RESTlet/cp_pdf_template_rl.js \
+for file in RESTlet/cp_saved_search_rl.js RESTlet/cp_file_cabinet_rl.js RESTlet/cp_mr_driver_rl.js RESTlet/cp_email_template_rl.js RESTlet/cp_pdf_template_rl.js RESTlet/cp_workbook_rl.js \
             netsuite_modules/saved-search-serializer/index.js netsuite_modules/file-cabinet/index.js \
-            netsuite_modules/email-template/index.js netsuite_modules/pdf-template/index.js netsuite_modules/pdf-template/statement-data.js netsuite_modules/pdf-template/label-data.js netsuite_modules/pdf-template/freemarker-literal.js netsuite_modules/pdf-template/gl-data.js netsuite_modules/pdf-template/billable-lines.js netsuite_modules/pdf-template/freemarker-constructs.js netsuite_modules/extra/index.js; do
+            netsuite_modules/email-template/index.js netsuite_modules/pdf-template/index.js netsuite_modules/pdf-template/statement-data.js netsuite_modules/pdf-template/label-data.js netsuite_modules/pdf-template/freemarker-literal.js netsuite_modules/pdf-template/gl-data.js netsuite_modules/pdf-template/billable-lines.js netsuite_modules/pdf-template/freemarker-constructs.js \
+            $(sed -n 's#.*CreativePlanning/\(netsuite_modules/workbook-serializer/.*\)</path>.*#\1#p' "$here/../netsuite/restlets/deploy.xml") \
+            netsuite_modules/extra/index.js; do
   mkdir -p "$js_root/$(dirname "$file")"
   printf 'define([], function () {});\n// %s\n' "$file" > "$js_root/$file"
 done
@@ -27,11 +29,17 @@ assert_contains "$(cat "$tmp/out.log")" "PASS deployed netsuite_modules/extra/in
 assert_contains "$(cat "$tmp/out.log")" "PASS email template: describe template 7" "the email template RESTlet is exercised"
 assert_contains "$(cat "$tmp/out.log")" "PASS pdf template: describe template 9" "the PDF template RESTlet is exercised"
 
+assert_contains "$(cat "$tmp/out.log")" "PASS workbook: list the datasets" "the workbook RESTlet is exercised"
+assert_contains "$(cat "$tmp/out.log")" "PASS deployed netsuite_modules/workbook-serializer/index.js matches package" "its modules are checked"
+
+assert_eq "$(run_verify no-workbooks)" 1 "an account without the workbook feature exits 1"
+assert_eq "$(grep '^FAIL' "$tmp/out.log")" "FAIL workbook: list the datasets" "only the workbook line fails then"
+
 assert_eq "$(run_verify standard-only)" 0 "an account with only standard PDF templates exits 0"
 assert_contains "$(cat "$tmp/out.log")" "PASS pdf template: describe template 11" "the describe check falls back to a standard template"
 
 assert_eq "$(run_verify missing-script)" 1 "missing script exits 1"
-assert_contains "$(cat "$tmp/out.log")" "FAIL all five scripts installed" "missing script is named"
+assert_contains "$(cat "$tmp/out.log")" "FAIL all six scripts installed" "missing script is named"
 
 assert_eq "$(run_verify mismatch)" 1 "changed deployed file exits 1"
 assert_contains "$(cat "$tmp/out.log")" "FAIL deployed RESTlet/cp_saved_search_rl.js matches package" "mismatched file is named"

@@ -15,7 +15,7 @@ if [ "${#js_files[@]}" -eq 0 ]; then
   echo "verify: no files listed in $package_dir/deploy.xml"
   exit 1
 fi
-expected_scripts="customscript_cp_email_template_rl customscript_cp_file_cabinet_rl customscript_cp_mr_driver_rl customscript_cp_pdf_template_rl customscript_cp_saved_search_rl "
+expected_scripts="customscript_cp_email_template_rl customscript_cp_file_cabinet_rl customscript_cp_mr_driver_rl customscript_cp_pdf_template_rl customscript_cp_saved_search_rl customscript_cp_workbook_rl "
 failures=0
 
 check() { # <label> <status>
@@ -27,14 +27,14 @@ restlet() { # <name> <restlet call args...>
     --script "customscript_cp_${name}_rl" --deploy "customdeploy_cp_${name}_rl" "$@" 2>&1
 }
 
-script_rows="$(netsuite-cli suiteql --account "$alias_name" "SELECT scriptid FROM script WHERE scriptid IN ('customscript_cp_saved_search_rl', 'customscript_cp_file_cabinet_rl', 'customscript_cp_mr_driver_rl', 'customscript_cp_email_template_rl', 'customscript_cp_pdf_template_rl')" 2>&1)"
+script_rows="$(netsuite-cli suiteql --account "$alias_name" "SELECT scriptid FROM script WHERE scriptid IN ('customscript_cp_saved_search_rl', 'customscript_cp_file_cabinet_rl', 'customscript_cp_mr_driver_rl', 'customscript_cp_email_template_rl', 'customscript_cp_pdf_template_rl', 'customscript_cp_workbook_rl')" 2>&1)"
 if ! printf '%s' "$script_rows" | jq -e '.items' > /dev/null 2>&1; then
   echo "verify: couldn't query account '$alias_name' with netsuite-cli: $(printf '%s' "$script_rows" | head -n 1)"
   exit 1
 fi
 installed="$(printf '%s' "$script_rows" | jq -r '.items[].scriptid' | sort | tr '\n' ' ')"
 [ "$installed" = "$expected_scripts" ]
-check "all five scripts installed (found: ${installed:-none})" $?
+check "all six scripts installed (found: ${installed:-none})" $?
 
 restlet file_cabinet --method GET --param "folder=/" | jq -e '.folders | type == "array"' > /dev/null 2>&1
 check "file cabinet: list the root folder" $?
@@ -70,6 +70,9 @@ if [ -n "$pdf_template_id" ]; then
 else
   check "pdf template: describe (no active PDF template in the account to describe)" 1
 fi
+
+restlet workbook --method GET --param list=datasets | jq -e '.items | type == "array"' > /dev/null 2>&1
+check "workbook: list the datasets" $?
 
 deployed="$(mktemp)"
 trap 'rm -f "$deployed"' EXIT

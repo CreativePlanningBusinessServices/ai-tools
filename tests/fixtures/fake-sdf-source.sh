@@ -5,7 +5,7 @@ make_fake_source() {
   local dir="$1"
   mkdir -p "$dir/Objects/Scripts/RESTlet"
   git -C "$dir" init -q -b main
-  for name in saved_search file_cabinet mr_driver email_template pdf_template; do
+  for name in saved_search file_cabinet mr_driver email_template pdf_template workbook; do
     printf '<restlet scriptid="customscript_cp_%s_rl"/>\n' "$name" \
       > "$dir/Objects/Scripts/RESTlet/customscript_cp_${name}_rl.xml"
   done
@@ -18,7 +18,7 @@ EOF
 EOF
   cat > "$dir/build.sh" <<'EOF'
 out=FileCabinet/SuiteScripts/CreativePlanning
-mkdir -p "$out/RESTlet" "$out/netsuite_modules/saved-search-serializer" "$out/netsuite_modules/file-cabinet" "$out/netsuite_modules/email-template" "$out/netsuite_modules/pdf-template"
+mkdir -p "$out/RESTlet" "$out/netsuite_modules/saved-search-serializer" "$out/netsuite_modules/file-cabinet" "$out/netsuite_modules/email-template" "$out/netsuite_modules/pdf-template" "$out/netsuite_modules/workbook-serializer"
 echo 'define(["require", "exports", "N/log", "../netsuite_modules/saved-search-serializer/index.js"], function () {});' > "$out/RESTlet/cp_saved_search_rl.js"
 echo 'define(["require", "exports", "N/log", "../netsuite_modules/file-cabinet/index.js"], function () {});' > "$out/RESTlet/cp_file_cabinet_rl.js"
 echo 'define(["require", "exports", "N/log", "N/task"], function () {});' > "$out/RESTlet/cp_mr_driver_rl.js"
@@ -34,6 +34,11 @@ echo 'define(["require", "exports", "../file-cabinet/index.js"], function () {})
 echo 'define(["require", "exports", "N/query", "../file-cabinet/index.js"], function () {});' > "$out/netsuite_modules/pdf-template/gl-data.js"
 echo 'define(["require", "exports", "N/query", "./freemarker-constructs.js", "./freemarker-literal.js"], function () {});' > "$out/netsuite_modules/pdf-template/billable-lines.js"
 echo 'define(["require", "exports"], function () {});' > "$out/netsuite_modules/pdf-template/freemarker-constructs.js"
+echo 'define(["require", "exports", "N/log", "../netsuite_modules/workbook-serializer/index.js"], function () {});' > "$out/RESTlet/cp_workbook_rl.js"
+for module in axis-tabs column-use conditions dataset-definition dataset-info dataset-native dataset-query dataset-save dates differences draft-query losses measures n-workbook native pivot-results saved-workbook script-ids stored-criteria tab-filters tab-preview table-tabs unsaid-parts validation workbook-definition workbook-native workbook-objects xml; do
+  echo 'define(["require", "exports"], function () {});' > "$out/netsuite_modules/workbook-serializer/$module.js"
+done
+echo 'define(["require", "exports", "N/dataset", "./native.js", "./xml.js"], function () {});' > "$out/netsuite_modules/workbook-serializer/index.js"
 EOF
   printf 'FileCabinet/\nnode_modules/\n' > "$dir/.gitignore"
   fake_commit "$dir" base
