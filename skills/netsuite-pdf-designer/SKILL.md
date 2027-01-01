@@ -148,7 +148,7 @@ rl --method POST --data @"$SP/raw.json"   # raw BFO XML, no data: {"xml": "<?xml
     (`custcol_…`) the template reads. The result is `"approximate": true`; `adaptations` gives the
     counts (`billable lines added to record.item: 11 expense, 307 time`) and the list columns
     named, and `notes` says lines billed on the same day can print in another order than
-    NetSuite's. Compared in SB2 (2026-12-15) on a 320-line project invoice, a draft of the form's
+    NetSuite's. Compared in a sandbox (2026-12-15) on a 320-line project invoice, a draft of the form's
     own template matched the native print's text line for line apart from that order. A native
     render (`native: true`) is the reference. Not merged: a square-bracket (`[#ftl]`) template.
   - **Custom records** use the same body: `type` is any record type `record.load` accepts, custom
@@ -250,7 +250,7 @@ rl --method POST --data @"$SP/raw.json"   # raw BFO XML, no data: {"xml": "<?xml
   foreign-currency transaction shows its base amounts and base currency in both column groups; the
   exchange rate is rounded to two decimals; any other `X@label` prints as the field name X; and
   `noLinesMessage` ("No GL impact lines") is a guess that can't be checked: in four accounts (2026-12-15) every transaction, non-posting ones included, has accounting lines, so NetSuite never
-  prints the message. `notes` gives the short version. Compared with NetSuite's own print in SB2
+  prints the message. `notes` gives the short version. Compared with NetSuite's own print in a sandbox
   (2026-10-26), an invoice and a journal match on header, captions, accounts, memos, subsidiaries,
   amounts and totals.
 - **Bill of materials** (`BOM`), saved (`templateId` / `scriptId`) and draft (`source`), with `record`
@@ -426,7 +426,7 @@ Restore = step 6 with the backup's contents as the draft:
    `{printType: "SEARCH", templateId: 453, searchId: "customsearch_…"}` (or `source` for a draft).
    Mention `truncated: true` when the search had more rows than the preview shows. Labels: saved
    and draft, always **approximate**. Their rows are rebuilt with SuiteQL. Compared with NetSuite's
-   own Print Shipping Labels output in SB2 (2026-10-26): the `Ship To` caption and the ship
+   own Print Shipping Labels output in a sandbox (2026-10-26): the `Ship To` caption and the ship
    address match, and NetSuite printed no ref line for invoices or cash sales, so rows built from
    ids use `refNumber` 0 (what feeds it is unknown; pass `labels` to show the line). That print
    used NetSuite's basic label layout, so it checks the data, not the template's rendering. Still
@@ -552,7 +552,7 @@ Restore = step 6 with the backup's contents as the draft:
      the alias's `accountId` (`netsuite-cli account list`). Some CLI versions list browser-login ids
      only with `SUITECLOUD_CI` unset and certificate (M2M) ids only with it set: if the id you need
      is missing, list again with the other setting. Several match (a browser-login id and an M2M
-     id, as in CP's SB2): use the M2M one, which never needs a browser login again. None match:
+     id): use the M2M one, which never needs a browser login again. None match:
      follow the suitecloud-cli skill's "Authenticate an account netsuite-cli already knows" recipe
      first.
    - Then, with `PROJ="$SP/sdf-<alias>"` and the template's scriptid:
@@ -663,7 +663,7 @@ Restore = step 6 with the backup's contents as the draft:
   "Memo column" on an item table means `${item.description}`, which is `transactionline.memo` in
   SuiteQL.
 - **Captions come from the loaded record, not the form.** A saved or draft render printed "Tax
-  Total" where the form's own print said "Tax" (SB2, 2026-12-15). When a `@label` caption matters,
+  Total" where the form's own print said "Tax" (sandbox, 2026-12-15). When a `@label` caption matters,
   compare with a native render.
 - `UNEXPECTED_ERROR` with no detail: run `pdf-validate.sh` on the draft; it catches the causes
   listed under "How NetSuite renders PDF templates". If it's clean, bisect the draft (comment out
