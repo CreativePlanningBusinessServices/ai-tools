@@ -287,7 +287,7 @@ The email designer previews the body; the PDF an email carries belongs to the
    ```
    No rows: send the email preview alone and say the PDF can't be previewed in that account
    because `cp_pdf_template_rl` isn't installed. Offer the install (the PDF designer's "Installing
-   the RESTlet": the same package, all five CP RESTlets) and install only after a yes for that
+   the RESTlet": the same package, all six CP RESTlets) and install only after a yes for that
    account.
 3. **Find the sender's render.** In CP's own account (6967599) and its sandboxes. The email
    preview passes the same refs the sender's `mergeEmail` does, and the PDF request is the

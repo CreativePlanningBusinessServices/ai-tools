@@ -1,0 +1,146 @@
+#!/usr/bin/env bash
+# Test double for netsuite-cli and the cp_workbook_rl RESTlet behind it; see the suitecloud next to it. Its XML is not
+# NetSuite's: a definition is one line of JSON, with the name outside of it, and a layout in the escaped XML that NetSuite
+# uses, in which the order of wide and high means nothing and that of the two x does. Every tab returns two rows.
+set -u
+account="${FAKE_ACCOUNT:?}"
+echo "netsuite-cli $*" >> "$account/log"
+has_flag() { grep -qxF -- "$1" "$account/flags" 2>/dev/null; }
+answer_error() { jq -n --arg error "$1" '{error: $error}'; exit 0; }
+run_event() { [ ! -f "$account/on_$1" ] || { mv "$account/on_$1" "$account/event"; bash "$account/event"; }; }
+
+if [ "$1 ${2:-}" = "account list" ]; then
+  echo '{"accounts": [{"alias": "sandbox", "accountId": "1234567_sb1"}, {"alias": "production", "accountId": "1234567"}]}'
+  exit 0
+fi
+
+method="" id="" tab="" used_by="" run="" force="" list="" data=""
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --method) method="$2"; shift ;;
+    --data) data="$2"; shift ;;
+    --param)
+      case "$2" in
+        id=*) id="${2#id=}" ;;
+        tab=*) tab="${2#tab=}" ;;
+        usedBy=T) used_by=1 ;;
+        run=T) run=1 ;;
+        force=T) force=1 ;;
+        list=*) list=1 ;;
+      esac
+      shift ;;
+  esac
+  shift
+done
+
+if has_flag "no restlet"; then echo '{"kind":"api","message":"SSS_INVALID_SCRIPTLET_ID"}' >&2; exit 4; fi
+if has_flag "keychain race once"; then
+  grep -vxF "keychain race once" "$account/flags" > "$account/flags.new"; mv "$account/flags.new" "$account/flags"
+  echo '{"kind":"auth","message":"keychain write failed: The specified item already exists in the keychain."}' >&2
+  exit 3
+fi
+if has_flag "answers with a page"; then echo '<html>maintenance</html>'; exit 0; fi
+
+object_file() { echo "$account/objects/$1.xml"; }
+definition_in() { sed -n 's/^ *<definition>\(.*\)<\/definition>$/\1/p'; }
+name_in() { sed -nE 's/^ *<name>(.*)<\/name>$/\1/p'; }
+layout_in() { sed -nE 's/^ *<layout>.*&lt;x&gt;([0-9]).*&lt;x&gt;([0-9]).*<\/layout>$/[\1,\2]/p'; }
+saved_name() {
+  local name; name="$(name_in < "$(object_file "$1")")"
+  case "$name" in scriptid=*) sed -nE 's/^ *<text>(.*)<\/text>$/\1/p' "$(object_file "${name#scriptid=}")" ;; *) echo "$name" ;; esac
+}
+# The columns that a dataset loses while a workbook that is not deployed with it shows them
+lost_columns() {
+  local id old book; id="$(echo "$1" | jq -r .id)"
+  case "$id" in custworkbook*) return ;; esac
+  [ -f "$(object_file "$id")" ] || return
+  old="$(definition_in < "$(object_file "$id")")"
+  for book in $(cd "$account/objects" && grep -lF "scriptid=$id<" custworkbook*.xml 2>/dev/null | sed 's/\.xml$//'); do
+    ! jq -e --arg book "$book" '.build.deployedWith // [] | index($book)' "$body" > /dev/null || continue
+    definition_in < "$(object_file "$book")" | jq -r --argjson old "$old" --argjson new "$1" --arg book "$book" '
+      ([$old.columns[].alias] - [$new.columns[].alias]) as $lost | [.. | strings] | map(select(. as $text | $lost | index($text))) | unique[] | "\(.) in \($book)"'
+  done | paste -s -d ';' -
+}
+named() { while read -r one; do [ -z "$one" ] || jq -n --arg id "$one" --arg name "$(saved_name "$one")" '{id: $id, name: $name}'; done | jq -s .; }
+
+# Two rows, with the number of columns or measures as the value.
+results() { jq --argjson extra "$1" '((.measures // .columns) | length) as $count | (if .measures then {measures: ["hours"]} else {} end) + {items: [{values: {hours: ($count + $extra)}}, {values: {hours: 1.5}}], count: 2, totalRecords: 2, totalPages: 1, pageIndex: 0, hasMore: false} + (if .hierarchy then {notes: ["class is not in order here"]} else {} end)'; }
+
+case "$method" in
+  GET)
+    if [ -n "$list" ]; then echo '{"items": [], "count": 0}'; exit 0; fi
+    [ -f "$(object_file "$id")" ] || answer_error "there is no object $id, or this role cannot see it"
+    if [ -n "$used_by" ]; then
+      uses="$(cd "$account/objects" && grep -lF "scriptid=$id<" custworkbook*.xml 2>/dev/null | sed 's/\.xml$//')"
+      unchecked="$(cat "$account/unchecked" 2>/dev/null)"
+      jq -n --argjson used "$(echo "$uses" | grep -vxF "${unchecked:-none}" | named)" --argjson unchecked "$(echo "$unchecked" | named)" '{usedBy: $used, unchecked: $unchecked}' \
+        | if has_flag "role sees its own only"; then jq '.hidden = "this role only sees its own workbooks"'; else cat; fi
+    elif [ -n "$run" ]; then
+      ! has_flag "scripts cannot run $tab" || answer_error "NetSuite's scripts cannot run this tab; open it in the UI"
+      extra=0; ! has_flag "misreads limits once saved" || extra=1
+      definition="$(definition_in < "$(object_file "$id")")"
+      if [ -n "$tab" ]; then definition="$(echo "$definition" | jq -c --arg tab "$tab" '.tabs[] | select(.id == $tab)')"; fi
+      echo "$definition" | results "$extra" | if has_flag "drops a row once saved"; then jq '.totalRecords = 1 | .items |= .[:1]'; else cat; fi
+    else
+      jq -n --arg id "$id" --arg name "$(saved_name "$id")" '{workbook: {id: $id, name: $name}}'
+    fi ;;
+  DELETE)
+    [ "$data" = '{}' ] || { echo "the real one needs --data '{}'" >&2; exit 2; }
+    name="$(saved_name "$id")"
+    [ -f "$(object_file "$id")" ] || answer_error "there is no $(case "$id" in custworkbook*) echo workbook ;; *) echo dataset ;; esac) $id, or this role cannot see it"
+    rm "$(object_file "$id")"
+    ! has_flag "no answers after a delete" || echo "no restlet" >> "$account/flags"
+    ! has_flag "loses answers of deletes" || { echo '{"kind":"network","message":"socket hang up"}' >&2; exit 5; }
+    jq -n --arg id "$id" --arg name "$name" --arg forced "$force" '{id: $id, name: $name, forced: $forced}' ;;
+  POST)
+    body="${data#@}"
+    count="$(find "$account/bodies" -name '*.json' | wc -l | tr -d ' ')"
+    cp "$body" "$account/bodies/$(printf '%03d' "$((count + 1))")-$$.json"
+    if jq -e .run "$body" > /dev/null; then
+      run_event run
+      for dataset in $(jq -r '[.workbook.tabs[]?.dataset, .workbook.links[]?.datasets[]?] | map(select(. != null)) | unique[]' "$body"); do
+        [ -f "$(object_file "$dataset")" ] || jq -e --arg id "$dataset" '[.datasets[] | objects | .id] | index($id) != null' "$body" > /dev/null || answer_error "there is no dataset $dataset, or this role cannot see it"
+      done
+      ! jq -e '[.workbook.tabs[]? | .name] | index("Broken")' "$body" > /dev/null || answer_error "workbook.tabs[0].measures[0]: custdataset_time has no column \"hourz\""
+      jq '.dataset // .workbook.tabs[0]' "$body" | results 0
+    elif jq -e .build "$body" > /dev/null; then
+      has_flag "has losses" && ! jq -e .build.acceptLosses "$body" > /dev/null && answer_error 'the tab "Hours" has parts a definition cannot describe; acceptLosses drops them'
+      type="$(jq -r '.build | if .workbook then "workbook" else "dataset" end' "$body")"
+      # As in the real one, tabs get their ids here.
+      definition="$(jq -c --arg type "$type" '.build[$type] | (.id | sub("^custworkbook_"; "")) as $part
+        | if .tabs then .tabs |= [to_entries[] | .key as $index | {id: "cust\(.value.type)_\($part)_\($index + 1)"} + .value] else . end' "$body")"
+      id="$(echo "$definition" | jq -r .id)"
+      name="$(echo "$definition" | jq -r .name)"
+      if [ -f "$(object_file "$id")" ] && ! jq -e .build.current "$body" > /dev/null; then answer_error "$id already exists; choose another id, or change it by sending its SDF export"; fi
+      lost="$(lost_columns "$definition")"
+      [ -z "$lost" ] || answer_error "columns that workbooks use cannot be removed or become another field: $lost. Change those workbooks first"
+      collection="custcollectiontranslations_$id"
+      ! jq -e --arg text "<text>$name</text>" --arg collection "scriptid=\"$collection\"" '[.build.translations[]? | select(contains($text) and contains($collection))] != []' "$body" > /dev/null || name="scriptid=$collection"
+      xml="$(echo "<$type scriptid=\"$id\">"
+        echo "  <dependencies>"
+        echo "$definition" | jq -r '[.tabs[]?.dataset, .links[]?.datasets[]?] | map(select(. != null)) | unique[] | "    <dependency>scriptid=\(.)</dependency>"'
+        echo "  </dependencies>"
+        echo "  <name>$name</name>"
+        echo "  <definition>$(echo "$definition" | jq -c 'del(.name, .layout)')</definition>"
+        echo "$definition" | jq -r '(.layout // [1, 2]) as [$one, $other] | "  <layout>&lt;size&gt;&lt;wide&gt;3&lt;/wide&gt;&lt;high&gt;4&lt;/high&gt;&lt;/size&gt;&lt;x&gt;\($one)&lt;/x&gt;&lt;x&gt;\($other)&lt;/x&gt;</layout>"'
+        echo "</$type>")"
+      dropped='{}'; ! has_flag "has losses" || dropped='{"dropped": ["changing the tab \"Hours\": a colour"]}'
+      jq -n --arg id "$id" --arg xml "$xml" --arg type "$type" --argjson definition "$definition" --argjson dropped "$dropped" \
+        '{id: $id, xml: $xml, ($type): $definition, losses: [], url: "/app/common/report/\($id)"} + $dropped'
+    elif jq -e .read "$body" > /dev/null; then
+      xml="$(jq -r .read.xml "$body")"
+      type="$(echo "$xml" | sed -nE '1s/^<([a-z]+) .*$/\1/p')"
+      name="$(echo "$xml" | name_in)" missing='[]'
+      case "$name" in
+        scriptid=*)
+          collection="${name#scriptid=}"
+          name="$(jq -r --arg collection "scriptid=\"$collection\"" '.read.translations[] | select(contains($collection))' "$body" | sed -nE 's/^ *<text>(.*)<\/text>$/\1/p')"
+          [ -n "$name" ] || missing="[\"$collection\"]" ;;
+      esac
+      losses='[]'; ! has_flag "has losses" || losses='["a colour"]'
+      echo "$xml" | definition_in | jq --arg type "$type" --arg name "$name" --argjson layout "$(echo "$xml" | layout_in)" --argjson losses "$losses" --argjson missing "$missing" --slurpfile body "$body" '
+        (. + {name: $name, layout: $layout}) as $definition | $body[0].read.expected as $expected
+        | {($type): $definition, losses: $losses, missingTranslations: $missing, url: "/app/common/report/\($definition.id)"}
+          + (if $expected then {differences: [$expected | keys[] | select($expected[.] != $definition[.]) | "\(.): sent \($expected[.] | tojson), NetSuite has \($definition[.] | tojson)"]} else {} end)'
+    fi ;;
+esac

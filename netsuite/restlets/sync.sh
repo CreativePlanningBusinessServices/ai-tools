@@ -10,9 +10,10 @@ package_dir="${SYNC_OUT_DIR:-$(cd "$(dirname "$0")" && pwd)}"
 
 js_root=FileCabinet/SuiteScripts/CreativePlanning
 xml_root=Objects/Scripts/RESTlet
-restlet_files=(RESTlet/cp_saved_search_rl.js RESTlet/cp_file_cabinet_rl.js RESTlet/cp_mr_driver_rl.js RESTlet/cp_email_template_rl.js RESTlet/cp_pdf_template_rl.js)
-js_files=("${restlet_files[@]}" netsuite_modules/saved-search-serializer/index.js netsuite_modules/file-cabinet/index.js netsuite_modules/email-template/index.js netsuite_modules/pdf-template/index.js netsuite_modules/pdf-template/statement-data.js netsuite_modules/pdf-template/label-data.js netsuite_modules/pdf-template/freemarker-literal.js netsuite_modules/pdf-template/gl-data.js netsuite_modules/pdf-template/billable-lines.js netsuite_modules/pdf-template/freemarker-constructs.js)
-xml_files=(customscript_cp_saved_search_rl.xml customscript_cp_file_cabinet_rl.xml customscript_cp_mr_driver_rl.xml customscript_cp_email_template_rl.xml customscript_cp_pdf_template_rl.xml)
+restlet_files=(RESTlet/cp_saved_search_rl.js RESTlet/cp_file_cabinet_rl.js RESTlet/cp_mr_driver_rl.js RESTlet/cp_email_template_rl.js RESTlet/cp_pdf_template_rl.js RESTlet/cp_workbook_rl.js)
+js_files=("${restlet_files[@]}" netsuite_modules/saved-search-serializer/index.js netsuite_modules/file-cabinet/index.js netsuite_modules/email-template/index.js netsuite_modules/pdf-template/index.js netsuite_modules/pdf-template/statement-data.js netsuite_modules/pdf-template/label-data.js netsuite_modules/pdf-template/freemarker-literal.js netsuite_modules/pdf-template/gl-data.js netsuite_modules/pdf-template/billable-lines.js netsuite_modules/pdf-template/freemarker-constructs.js
+  netsuite_modules/workbook-serializer/{axis-tabs,column-use,conditions,dataset-definition,dataset-info,dataset-native,dataset-query,dataset-save,dates,differences,draft-query,index,losses,measures,n-workbook,native,pivot-results,saved-workbook,script-ids,stored-criteria,tab-filters,tab-preview,table-tabs,unsaid-parts,validation,workbook-definition,workbook-native,workbook-objects,xml}.js)
+xml_files=(customscript_cp_saved_search_rl.xml customscript_cp_file_cabinet_rl.xml customscript_cp_mr_driver_rl.xml customscript_cp_email_template_rl.xml customscript_cp_pdf_template_rl.xml customscript_cp_workbook_rl.xml)
 
 die() { echo "sync: $*" >&2; exit 1; }
 

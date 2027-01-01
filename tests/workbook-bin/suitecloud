@@ -1,0 +1,112 @@
+#!/usr/bin/env bash
+# Test double for suitecloud, used by workbook.test.sh together with the netsuite-cli next to it. Both work on one small
+# pretend account, the folder FAKE_ACCOUNT:
+#   objects/   <scriptid>.xml for everything that is saved       log     one line per call
+#   flags      words that make the account misbehave, one of the names after has_flag below
+#   on_<event> a script for what somebody else does at that moment, which runs once
+set -u
+account="${FAKE_ACCOUNT:?}"
+echo "suitecloud $*" >> "$account/log"
+has_flag() { grep -qxF -- "$1" "$account/flags" 2>/dev/null; }
+run_event() { [ ! -f "$account/on_$1" ] || { mv "$account/on_$1" "$account/event"; bash "$account/event"; }; }
+
+# The real one fails in confusing ways when two commands share a login.
+mkdir "$account/suitecloud.lock" 2>/dev/null || { echo "two suitecloud commands at once" >> "$account/log"; exit 1; }
+trap 'rmdir "$account/suitecloud.lock"' EXIT
+case "$1" in object:import | project:deploy) run_event suitecloud ;; esac
+
+import_objects() {
+  local scriptid imported="" failed=""
+  if has_flag "no network"; then echo "The request could not be sent."; return; fi
+  ! has_flag "slow exports" || sleep 0.4
+  shift
+  while [ $# -gt 0 ]; do
+    case "$1" in
+      --scriptid)
+        while [ $# -gt 1 ] && [ "${2#--}" = "$2" ]; do
+          scriptid="$2"; shift
+          # About an object that is not there or belongs to a SuiteApp the real one says nothing.
+          if has_flag "export of $scriptid fails"; then failed="$failed $scriptid"
+          elif [ -f "$account/objects/$scriptid.xml" ] && ! has_flag "no export of $scriptid"; then
+            imported="$imported $scriptid"
+            # Every export has the dependencies in another order.
+            awk '/<dependency>/ { kept = $0 "\n" kept; next } { printf "%s", kept; kept = ""; print }' "$account/objects/$scriptid.xml" > "Objects/$scriptid.xml"
+            [ "$((RANDOM % 2))" -eq 0 ] || cp "$account/objects/$scriptid.xml" "Objects/$scriptid.xml"
+            if has_flag "exports in another order"; then
+              sed -E 's/(&lt;wide.*wide&gt;)(&lt;high.*high&gt;)/\2\1/' "Objects/$scriptid.xml" > "$account/turned" && mv "$account/turned" "Objects/$scriptid.xml"
+            fi
+          fi
+        done ;;
+    esac
+    shift
+  done
+  echo "The imported objects will overwrite the project objects"
+  # shellcheck disable=SC2086
+  [ -z "$imported" ] || { echo "The following objects have been imported:"; printf '    - object:%s\n' $imported; }
+  # shellcheck disable=SC2086
+  [ -z "$failed" ] || { echo "The following objects have not been imported:"; printf '    - object:%s failed: An unexpected error has occurred..\n' $failed; }
+  [ -n "$imported$failed" ] || echo "No objects imported."
+}
+
+deploy_project() {
+  local file scriptid is_dry_run=0
+  [ "${2:-}" != --dryrun ] || is_dry_run=1
+  if has_flag "refuses deploys"; then
+    printf '%s\n' "An error occurred during custom object validation. (custworkbook_time)" "Details: The object is not right." "Status: FAILED"
+    return
+  fi
+  grep -q 'Objects/\*' deploy.xml || { echo "Status: FAILED: nothing in deploy.xml"; return; }
+  if [ "$is_dry_run" -eq 0 ]; then
+    run_event deploy
+    if has_flag "breaks off deploys"; then echo "The connection was closed."; return; fi
+  fi
+  for file in Objects/custdataset*.xml; do
+    [ -e "$file" ] || break
+    scriptid="$(basename "$file" .xml)"
+    grep -qF "scriptid=$scriptid<" Objects/custworkbook*.xml 2>/dev/null || { echo "Status: FAILED: the dataset $scriptid is not referenced by a workbook"; return; }
+  done
+  # shellcheck disable=SC2013
+  for scriptid in $(grep -ohE 'scriptid=cust(dataset|collectiontranslations)[a-z0-9_]*' Objects/*.xml | sed 's/^scriptid=//' | sort -u); do
+    [ -f "Objects/$scriptid.xml" ] || grep -q "<object>$scriptid</object>" manifest.xml || { echo "Status: FAILED: $scriptid is neither in the project nor in the manifest"; return; }
+  done
+  for file in Objects/*.xml; do
+    scriptid="$(basename "$file" .xml)"
+    if [ "$is_dry_run" -eq 1 ]; then
+      if [ -f "$account/objects/$scriptid.xml" ]; then echo "✔ Step 9: CUSTOM_OBJECT_UPDATE --- $scriptid (object)"; else echo "✔ Step 9: CUSTOM_OBJECT_CREATION --- $scriptid (object)"; fi
+    else
+      save_object "$file" "$scriptid"
+    fi
+  done
+  if [ "$is_dry_run" -eq 0 ] && has_flag "loses answers of deploys"; then echo "The connection was closed."; return; fi
+  printf '\033[2K\033[1GStatus: SUCCESS\n'
+}
+
+# NetSuite moves the name into a collection of translated texts that the object refers to.
+save_object() {
+  local file="$1" scriptid="$2" collection="custcollectiontranslations_$2" name
+  case "$scriptid" in custcollectiontranslations*) cp "$file" "$account/objects/"; return ;; esac
+  if has_flag "ignores changes of $scriptid" && [ -f "$account/objects/$scriptid.xml" ]; then return; fi
+  if has_flag "saves something else of $scriptid"; then sed 's/"alias":"hours"/"alias":"hour"/' "$file" > "$account/else" && file="$account/else"; fi
+  if has_flag "keeps texts in place"; then cp "$file" "$account/objects/$scriptid.xml"; return; fi
+  name="$(sed -nE 's/^ *<name>(.*)<\/name>$/\1/p' "$file")"
+  if [ "$name" != "scriptid=$collection" ]; then
+    printf '<translationcollection scriptid="%s">\n  <text>%s</text>\n</translationcollection>\n' "$collection" "$name" > "$account/objects/$collection.xml"
+  fi
+  sed -E "s/^( *)<name>.*<\/name>$/\1<name>scriptid=$collection<\/name>/" "$file" > "$account/objects/$scriptid.xml"
+}
+
+case "$1" in
+  account:manageauth)
+    printf '\033[2K\033[1G'
+    case "$*" in
+      *"--info sandbox-login") printf '%s\n' "Authentication ID (authID): sandbox-login" "Account Name: Example Co - Sandbox" "Account ID: 1234567_SB1" "Role: Administrator" ;;
+      *"--info clerk-login") printf '%s\n' "Authentication ID (authID): clerk-login" "Account Name: Example Co - Sandbox" "Account ID: 1234567_SB1" "Role: Clerk" ;;
+      *"--info production-login") printf '%s\n' "Authentication ID (authID): production-login" "Account Name: Example Co" "Account ID: 1234567" "Role: Administrator" ;;
+      *) echo "The authentication ID does not exist." ;;
+    esac ;;
+  object:import) import_objects "$@" ;;
+  project:deploy) deploy_project "$@" ;;
+  *) echo "fake suitecloud: unexpected call: $*" >&2; exit 2 ;;
+esac
+# The real one also exits with 0 when it failed.
+exit 0

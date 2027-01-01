@@ -15,6 +15,36 @@
         <path>~/FileCabinet/SuiteScripts/CreativePlanning/netsuite_modules/pdf-template/gl-data.js</path>
         <path>~/FileCabinet/SuiteScripts/CreativePlanning/netsuite_modules/pdf-template/billable-lines.js</path>
         <path>~/FileCabinet/SuiteScripts/CreativePlanning/netsuite_modules/pdf-template/freemarker-constructs.js</path>
+        <path>~/FileCabinet/SuiteScripts/CreativePlanning/RESTlet/cp_workbook_rl.js</path>
+        <path>~/FileCabinet/SuiteScripts/CreativePlanning/netsuite_modules/workbook-serializer/axis-tabs.js</path>
+        <path>~/FileCabinet/SuiteScripts/CreativePlanning/netsuite_modules/workbook-serializer/column-use.js</path>
+        <path>~/FileCabinet/SuiteScripts/CreativePlanning/netsuite_modules/workbook-serializer/conditions.js</path>
+        <path>~/FileCabinet/SuiteScripts/CreativePlanning/netsuite_modules/workbook-serializer/dataset-definition.js</path>
+        <path>~/FileCabinet/SuiteScripts/CreativePlanning/netsuite_modules/workbook-serializer/dataset-info.js</path>
+        <path>~/FileCabinet/SuiteScripts/CreativePlanning/netsuite_modules/workbook-serializer/dataset-native.js</path>
+        <path>~/FileCabinet/SuiteScripts/CreativePlanning/netsuite_modules/workbook-serializer/dataset-query.js</path>
+        <path>~/FileCabinet/SuiteScripts/CreativePlanning/netsuite_modules/workbook-serializer/dataset-save.js</path>
+        <path>~/FileCabinet/SuiteScripts/CreativePlanning/netsuite_modules/workbook-serializer/dates.js</path>
+        <path>~/FileCabinet/SuiteScripts/CreativePlanning/netsuite_modules/workbook-serializer/differences.js</path>
+        <path>~/FileCabinet/SuiteScripts/CreativePlanning/netsuite_modules/workbook-serializer/draft-query.js</path>
+        <path>~/FileCabinet/SuiteScripts/CreativePlanning/netsuite_modules/workbook-serializer/index.js</path>
+        <path>~/FileCabinet/SuiteScripts/CreativePlanning/netsuite_modules/workbook-serializer/losses.js</path>
+        <path>~/FileCabinet/SuiteScripts/CreativePlanning/netsuite_modules/workbook-serializer/measures.js</path>
+        <path>~/FileCabinet/SuiteScripts/CreativePlanning/netsuite_modules/workbook-serializer/n-workbook.js</path>
+        <path>~/FileCabinet/SuiteScripts/CreativePlanning/netsuite_modules/workbook-serializer/native.js</path>
+        <path>~/FileCabinet/SuiteScripts/CreativePlanning/netsuite_modules/workbook-serializer/pivot-results.js</path>
+        <path>~/FileCabinet/SuiteScripts/CreativePlanning/netsuite_modules/workbook-serializer/saved-workbook.js</path>
+        <path>~/FileCabinet/SuiteScripts/CreativePlanning/netsuite_modules/workbook-serializer/script-ids.js</path>
+        <path>~/FileCabinet/SuiteScripts/CreativePlanning/netsuite_modules/workbook-serializer/stored-criteria.js</path>
+        <path>~/FileCabinet/SuiteScripts/CreativePlanning/netsuite_modules/workbook-serializer/tab-filters.js</path>
+        <path>~/FileCabinet/SuiteScripts/CreativePlanning/netsuite_modules/workbook-serializer/tab-preview.js</path>
+        <path>~/FileCabinet/SuiteScripts/CreativePlanning/netsuite_modules/workbook-serializer/table-tabs.js</path>
+        <path>~/FileCabinet/SuiteScripts/CreativePlanning/netsuite_modules/workbook-serializer/unsaid-parts.js</path>
+        <path>~/FileCabinet/SuiteScripts/CreativePlanning/netsuite_modules/workbook-serializer/validation.js</path>
+        <path>~/FileCabinet/SuiteScripts/CreativePlanning/netsuite_modules/workbook-serializer/workbook-definition.js</path>
+        <path>~/FileCabinet/SuiteScripts/CreativePlanning/netsuite_modules/workbook-serializer/workbook-native.js</path>
+        <path>~/FileCabinet/SuiteScripts/CreativePlanning/netsuite_modules/workbook-serializer/workbook-objects.js</path>
+        <path>~/FileCabinet/SuiteScripts/CreativePlanning/netsuite_modules/workbook-serializer/xml.js</path>
     </files>
     <objects>
         <path>~/Objects/Scripts/RESTlet/customscript_cp_saved_search_rl.xml</path>
@@ -22,5 +52,6 @@
         <path>~/Objects/Scripts/RESTlet/customscript_cp_mr_driver_rl.xml</path>
         <path>~/Objects/Scripts/RESTlet/customscript_cp_email_template_rl.xml</path>
         <path>~/Objects/Scripts/RESTlet/customscript_cp_pdf_template_rl.xml</path>
+        <path>~/Objects/Scripts/RESTlet/customscript_cp_workbook_rl.xml</path>
     </objects>
 </deploy>
