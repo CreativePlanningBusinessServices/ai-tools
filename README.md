@@ -12,12 +12,9 @@ Claude Code skills and NetSuite scripts maintained by Creative Planning.
 | `skills/netsuite-email-designer` | Preview, edit, save and create email templates, with an email-client compatibility check |
 | `skills/netsuite-pdf-designer` | Preview, validate, edit, save and create Advanced PDF/HTML templates (invoices, statements and other transaction PDFs), with a BFO/FreeMarker validator |
 | `netsuite/restlets` | The five RESTlets those skills call, ready to deploy into an account |
-| `skills/edi-template-builder` | Build and revise EDI benefits-feed templates (X12 834 and others) |
 | `skills/suitecloud-cli` | When and how to use the SuiteCloud CLI for NetSuite object definitions (forms, records, fields, scripts…), and how to set up its machine-to-machine auth from an existing netsuite-cli account |
 
 The `netsuite-*` skills only work in an account where the RESTlets are installed.
-`edi-template-builder` has its own setup notes, including how to upgrade from the old zip
-install, in [`skills/edi-template-builder/INSTALL.md`](skills/edi-template-builder/INSTALL.md).
 
 ## Prerequisites
 
@@ -43,6 +40,17 @@ name already exists there, it's skipped and named so you can move it aside. Run 
 clone to update; the links pick up changes automatically. When a pull adds, renames or removes a
 skill, re-run the script: it links the new names and deletes links to skills that are gone.
 Restart Claude Code to load new skills.
+
+### edi-template-builder is gone
+
+The CP Benefits Connector brings its own guide to building and testing EDI templates. To set it up,
+sign in there and choose **AI Connector** in your profile menu. Then remove the old skill:
+
+- **Installed with the script above:** `git pull`, then run the script again. If
+  `skills/edi-template-builder/` is still there, it only holds the downloaded test program. Delete it.
+- **Copied by hand (Windows):** delete `edi-template-builder` from `%USERPROFILE%\.claude\skills\`.
+- **Installed from the old zip file:** run `scripts/remove-anonymize-hook.sh` first, then delete
+  `~/.claude/skills/edi-template-builder`. In the other order, every file read shows a hook error.
 
 ## Install the RESTlets in an account
 

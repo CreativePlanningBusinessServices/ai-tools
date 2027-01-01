@@ -14,7 +14,7 @@ for link in "$target_dir"/*; do
   link_target="$(readlink "$link")"
   case "$link_target" in
     "$repo_dir"/skills/*)
-      if [ ! -e "$link_target" ]; then
+      if [ ! -e "$link_target/SKILL.md" ]; then
         rm "$link"
         echo "removed  $(basename "$link") (no longer in this repo)"
       fi
@@ -24,6 +24,8 @@ done
 
 for skill_dir in "$repo_dir"/skills/*/; do
   skill_dir="${skill_dir%/}"
+  # A removed skill can leave files behind that git ignored, such as a downloaded program.
+  [ -e "$skill_dir/SKILL.md" ] || continue
   name="$(basename "$skill_dir")"
   link="$target_dir/$name"
   if [ -L "$link" ] && [ "$(readlink "$link")" = "$skill_dir" ]; then

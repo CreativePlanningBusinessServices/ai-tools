@@ -4,7 +4,7 @@ here="$(cd "$(dirname "$0")" && pwd)"
 source "$here/lib.sh"
 
 tmp="$(mktemp -d)"; trap 'rm -rf "$tmp"' EXIT
-script="$here/../skills/edi-template-builder/scripts/remove-anonymize-hook.sh"
+script="$here/../scripts/remove-anonymize-hook.sh"
 settings="$tmp/claude home/settings.json"
 mkdir -p "$(dirname "$settings")"
 anonymize_command='/Users/someone/.claude/skills/edi-template-builder/hooks/anonymize-on-read.sh'
