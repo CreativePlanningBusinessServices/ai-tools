@@ -32,4 +32,8 @@ assert_eq "$([ -L "$target/skill-b" ] && echo present || echo absent)" absent "a
 assert_eq "$(readlink "$target/skill-c")" "$repo/skills/skill-c" "the renamed skill is linked"
 assert_eq "$([ -L "$target/foreign-dangling" ] && echo present || echo absent)" present "a dangling link into another folder is left alone"
 
+mkdir "$repo/skills/skill-c/bin"; mv "$repo/skills/skill-c/SKILL.md" "$tmp/removed-skill.md"
+assert_eq "$(run_install)" 0 "re-running after a removal that left ignored files behind exits 0"
+assert_eq "$([ -L "$target/skill-c" ] && echo present || echo absent)" absent "a folder without SKILL.md is unlinked and not linked again"
+
 finish

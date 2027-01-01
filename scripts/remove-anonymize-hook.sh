@@ -1,8 +1,8 @@
 #!/bin/sh
-# Unregister the anonymize-on-read PreToolUse hook that older versions of this
-# skill installed into the user's Claude Code settings (~/.claude/settings.json).
-# The skill no longer anonymizes anything, and a registered hook whose script is
-# gone fails on every Read -- so run this BEFORE deleting an old skill folder.
+# Unregister the anonymize-on-read PreToolUse hook that the zip version of the
+# edi-template-builder skill installed into the user's Claude Code settings
+# (~/.claude/settings.json). A registered hook whose script is gone fails on
+# every Read -- so run this BEFORE deleting that skill's folder.
 #
 # Re-runnable: if the hook is not registered, the script is a no-op. Every other
 # hook in the file is left exactly as it is. Exit codes:
@@ -12,7 +12,7 @@
 set -eu
 
 if ! command -v jq >/dev/null 2>&1; then
-  echo "remove-anonymize-hook: jq is not on PATH. Install jq first (see INSTALL.md)." >&2
+  echo "remove-anonymize-hook: jq is not on PATH. Install jq first." >&2
   exit 1
 fi
 
