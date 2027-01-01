@@ -289,9 +289,9 @@ The email designer previews the body; the PDF an email carries belongs to the
    because `cp_pdf_template_rl` isn't installed. Offer the install (the PDF designer's "Installing
    the RESTlet": the same package, all five CP RESTlets) and install only after a yes for that
    account.
-3. **Find the sender's render.** In CP's own account (6967599) and its sandboxes. The email
-   preview passes the same refs the sender's `mergeEmail` does, and the PDF request is the
-   sender's attachment call:
+3. **Find the sender's render.** In CP's own account and its sandboxes, where the scripts below
+   run. The email preview passes the same refs the sender's `mergeEmail` does, and the PDF
+   request is the sender's attachment call:
 
    | Email template | Sent by, and for which invoices | Email preview refs | PDF designer request |
    |---|---|---|---|
@@ -300,8 +300,8 @@ The email designer previews the body; the PDF an email carries belongs to the
    | the statement deployment's `custscript_es_statement_email_template` (production on 2026-10-25: 317 "CPES Outstanding Statements") | `statement_emails` (`customdeploy_statement_emails`, `customdeploy_statement_emails_ah`) | `recipient: {type: "contact", id: <a contact of the customer with an email>}` only | `{"printType": "STATEMENT", "entityId": <that customer>, "formId": <custscript_es_statement_form>, "openTransactionsOnly": true}` |
 
    `overdue_email_autom` sends template 108 to managed accounts, and no template 108 exists in
-   production or SB2 (2026-10-25): say so if the user asks about overdue emails for managed
-   accounts. For a statement sample, list the customers `statement_emails` actually mails: open
+   production or the sandbox checked (2026-10-25): say so if the user asks about overdue emails
+   for managed accounts. For a statement sample, list the customers `statement_emails` actually mails: open
    invoices with an ERP-department (212) line, and a contact with an email, joined through
    `companycontactrelationship` as the sender does (it prefers contacts with the AP role, 1):
    ```bash

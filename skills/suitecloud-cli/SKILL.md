@@ -164,7 +164,7 @@ which is harmless). Internal ids: `SELECT internalid, scriptid, name, releasesta
   the create-time exception in the next bullet, and say why when you do. Shapes that deploy and
   round-trip unchanged through `object:import`, each name in the formula declared once in
   `<parameters>`:
-  - Field to typed text: `"Sales Rep:E-mail" = 'someone@example.com'`, parameter
+  - Field to typed text: `"Sales Rep:E-mail" = '<email address>'`, parameter
     `Sales Rep:E-mail` → `STDBODYSALESREP:STDENTITYEMAIL` (a join is `<field>:<field on the joined
     record>`; an employee or user's email is `STDENTITYEMAIL`).
   - Field to a record: `"User Role" IN ("Role1")`, parameter `Role1` with
